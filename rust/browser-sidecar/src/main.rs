@@ -56,15 +56,20 @@ fn default_profile_name() -> &'static str {
 
 fn profile(name: Option<&str>) -> Result<StealthProfile, String> {
     let name = name.unwrap_or(default_profile_name());
+    let name = if name == "chrome" {
+        default_profile_name()
+    } else {
+        name
+    };
     let profile = match name {
-        "chrome" | "chrome_148_windows" => browser_oxide::stealth::presets::chrome_148_windows(),
+        "chrome_148_windows" => browser_oxide::stealth::presets::chrome_148_windows(),
         "chrome_148_macos" => browser_oxide::stealth::presets::chrome_148_macos(),
         "chrome_148_linux" => browser_oxide::stealth::presets::chrome_148_linux(),
         "chrome_148_ru" => browser_oxide::stealth::presets::chrome_148_ru(),
         "chrome_148_cn" => browser_oxide::stealth::presets::chrome_148_cn(),
         "chrome_148_de" => browser_oxide::stealth::presets::chrome_148_de(),
         "chrome_148_jp" => browser_oxide::stealth::presets::chrome_148_jp(),
-        "firefox" | "firefox_135_windows" => browser_oxide::stealth::presets::firefox_135_windows(),
+        "firefox_135_windows" => browser_oxide::stealth::presets::firefox_135_windows(),
         "firefox_135_macos" => browser_oxide::stealth::presets::firefox_135_macos(),
         "firefox_135_linux" => browser_oxide::stealth::presets::firefox_135_linux(),
         "pixel" | "pixel_9_pro_chrome_148" => {
@@ -152,7 +157,7 @@ fn render(request: Request) -> (Value, u8) {
                 1,
             );
         }
-        let html_chars = html.len();
+        let html_chars = html.chars().count();
         (
             json!({
                 "ok": true,

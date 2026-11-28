@@ -1,0 +1,102 @@
+# gossamer-browser sidecar
+
+Optional one-shot renderer for gossamer's `browser` / `browser-only` fetch
+strategies. The binary embeds the `browser_oxide` engine (a from-scratch Rust
+browser with V8 and BoringSSL); the main `gossamer` binary never links it.
+
+## Why a sidecar
+
+`browser_oxide` can abort the process on some cold renders. Keeping it in a
+separate executable means a native abort only kills the renderer, not the CLI
+or MCP server. It also keeps the optional browser dependency out of the main
+build and lets each platform ship a prebuilt renderer.
+
+## Build
+
+`browser_oxide` builds from source and needs:
+
+- Rust 1.97+ (the crate declares 1.91)
+- NASM (BoringSSL assembly)
+- LLVM/libclang (`LIBCLANG_PATH`) for bindgen
+- CMake, a C/C++ toolchain
+- Linux: `libfreetype-dev` and `libfontconfig-dev` at link time
+
+```bash
+cd rust/browser-sidecar
+cargo build --release --locked
+```
+
+The crate is deliberately **not** a member of the main `rust/` workspace: its
+native dependency tree is large and would make the normal workspace gates
+require the browser toolchain. It has its own `Cargo.lock`.
+
+GitHub Actions builds both platforms in
+`.github/workflows/browser-sidecar.yml`. The workflow runs on `dev_rustify`
+pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag builds attach
+the binaries to a GitHub release. Artifacts from branch builds are retained for
+30 days under the `gossamer-browser-{linux,windows}-x86_64` names.
+
+## Protocol
+
+The sidecar reads one JSON object from stdin (or from its first argument) and
+writes one compact JSON object to stdout. Diagnostics go to stderr.
+
+Request:
+
+```json
+{"url": "https://example.com", "profile": "chrome", "max_iterations": 5}
+```
+
+- `url` is required and must be `http` or `https`.
+- `profile` accepts `chrome`, `firefox`, `pixel`, `iphone`, or a concrete
+  `browser_oxide` preset such as `chrome_148_windows`. Omit it to use the
+  platform default.
+- `max_iterations` is clamped to `1..=20` (default `5`).
+
+Success (`exit 0`):
+
+```json
+{"ok": true, "url": "https://example.com/", "title": "Example", "html": "<html>…", "html_chars": 1234, "verdict": "Pass"}
+```
+
+Handled failure (`exit 1`):
+
+```json
+{"ok": false, "error": "Anti-bot challenge detected (EdgeBlock)", "error_type": "challenge", "verdict": "EdgeBlock"}
+```
+
+Invalid request (`exit 2`):
+
+```json
+{"ok": false, "error": "invalid request JSON: missing field `url`", "error_type": "InvalidRequest"}
+```
+
+A native abort/panic has no JSON payload; the parent sees the non-zero exit
+code and stderr tail.
+
+## Parent integration
+
+The CLI locates the renderer in this order:
+
+1. `GOSSAMER_BROWSER_SIDECAR` (an absolute path, or a bare command name on
+   `PATH`)
+2. the directory containing the running `gossamer` executable
+3. `PATH`
+
+Other controls:
+
+- `GOSSAMER_BROWSER_PROFILE` (default `chrome`)
+- `GOSSAMER_BROWSER_TIMEOUT` (seconds, default `45`, floor `5`)
+
+If no renderer is found, `browser-only` keeps the legacy
+`browser_oxide is not installed` error and `browser-first` falls back to the
+static fetch. Browser escalation policy is still default-off per ADR-019.
+
+## Security boundary
+
+The sidecar validates only the initial URL scheme. The parent checks the
+initial URL with the normal SSRF policy before spawning it, but **subresource
+requests made by the page are not intercepted**. Do not enable automatic
+browser escalation for untrusted URLs until SSRF-safe request interception
+exists. The sidecar does not solve CAPTCHAs, click consent UI, use real browser
+profiles, or run headful.

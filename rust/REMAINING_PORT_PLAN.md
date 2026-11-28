@@ -156,8 +156,8 @@ flag that still returns the generic unsupported message is a port gap.
 | CLI `research` | taxonomy + DuckDuckGo category results | provider fan-out |
 | CLI `crawl` | bounded link graph, seeds, search prior, thesaurus expansion, runtime cache/visited/robots state, live BM25 corpus and document ranking | default-off browser backend |
 | CLI `search` | DuckDuckGo HTML, provider aliases, fallback notes | page-fetch half of `web_search` |
-| CLI `inspect` | static fetch + markdown/links/metadata, structured mode, dispatch failures, paging/query selection, runtime cache/visited/robots/throttle | transport retries, browser |
-| CLI `batch` | static batch envelope, documented options, dedupe, 500-link cap, metadata parity, runtime cache/visited/robots/throttle | browser strategies |
+| CLI `inspect` | static fetch + markdown/links/metadata, structured mode, dispatch failures, paging/query selection, runtime cache/visited/robots/throttle, optional sidecar browser strategies | transport retries |
+| CLI `batch` | static batch envelope, documented options, dedupe, 500-link cap, metadata parity, runtime cache/visited/robots/throttle, optional sidecar browser strategies | — |
 | CLI `cache` | prune/clear/reset | none known |
 | MCP schema/tool bodies | frozen schema + planning/envelope kernels | MCP transport and live tool execution |
 | Python library | many deterministic kernels delegated to Rust | live orchestration classes remain |

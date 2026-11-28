@@ -299,3 +299,20 @@ Consequences:
 - A real Chrome/CDP or optional Bladebro subprocess lane requires SSRF-safe
   request interception first; adding it changes the launcher contract and needs
   a follow-up ADR.
+
+## ADR-020: browser rendering ships as an optional sidecar
+
+- Date: 2026-11-28.
+- `browser_oxide` is built into a separate `gossamer-browser` executable under
+  `rust/browser-sidecar`, not linked into `gossamer` or `gossamer-mcp`.
+- The sidecar is optional. `browser-first` falls back to the static path when
+  it is absent; `browser-only` keeps the legacy "browser_oxide is not installed"
+  error. ADR-019's default-off escalation policy still applies.
+- The parent owns the initial-URL SSRF check and the wall-clock timeout. The
+  sidecar owns rendering and validates only the initial URL scheme. Browser
+  subresource interception remains a prerequisite for automatic escalation.
+- The sidecar is not a workspace member: its BoringSSL/V8/Skia build needs
+  NASM, libclang, CMake, and platform font headers, and must not make the main
+  workspace gates depend on that toolchain. It has its own `Cargo.lock`.
+- GitHub Actions builds Linux and Windows x86_64 artifacts; tag builds attach
+  them to a release. A native browser abort is contained in the child process.

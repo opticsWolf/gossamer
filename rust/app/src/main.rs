@@ -47,6 +47,7 @@ macro_rules! pyeprintln {
     };
 }
 
+mod browser_sidecar;
 mod units;
 
 use gossamer::cli_args::Outcome;

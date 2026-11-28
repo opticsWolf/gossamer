@@ -179,13 +179,38 @@ depend on filesystem sandbox or snapshot layout are skipped in `rust/app/tests/a
 `rust-anything app replay` in CI for those. `rust/cutover.sh` walks through launcher and packaging
 steps that only the user can perform.
 
+## Browser sidecar (2026-11-28)
+
+- `rust/browser-sidecar` builds the optional `gossamer-browser` binary around
+  `browser_oxide 0.1.3`. It is a standalone crate (own `Cargo.lock`), not a
+  main-workspace member, so normal Rust gates do not need NASM/libclang/V8.
+- The CLI client (`rust/app/src/browser_sidecar.rs`) discovers the binary via
+  `GOSSAMER_BROWSER_SIDECAR`, the executable directory, or `PATH`; it enforces
+  `GOSSAMER_BROWSER_TIMEOUT` and treats a missing renderer as the legacy
+  browser-not-installed condition.
+- `inspect` and `batch` now use the sidecar for `browser-first` and
+  `browser-only`; rendered HTML is processed by the same static extraction
+  kernels. Cached browser entries report `fetch_method: "browser"` and remain
+  strategy-compatible. Browser structured payloads intentionally have no raw
+  DOM tables, matching Python.
+- Live check: `https://www.iana.org/help/example-domains` renders with
+  `fetch_method: "browser"` and `cache_hit: true` on the second inspect.
+  `example.org` still triggers the upstream V8 native abort, but only inside
+  the sidecar process.
+- GitHub Actions workflow `.github/workflows/browser-sidecar.yml` builds Linux
+  and Windows x86_64 artifacts on `dev_rustify`, manual dispatch, and
+  `browser-sidecar-v*` tags. Tag builds publish release assets.
+- Security caveat unchanged: subresource requests are not SSRF-intercepted, so
+  automatic escalation remains default-off (ADR-019/020).
+
 ## Checkpoint rule
 
 Unit 3 of the post-lift port is done: `gossamer::service::fetch` owns the
 deterministic FetchService kernels and `rust/fetch-service-rs` is enabled
-(25/25 cases, gate passed, 0.62x bench, suite 11412/36 skipped). Transport,
-browser escalation and batch orchestration remain Python. Next unit is
-`service::search` + `providers` per `rust/PORT.md`.
+(25/25 cases, gate passed, 0.62x bench, suite 11412/36 skipped). Transport and
+batch orchestration remain Python; browser rendering now goes through the
+standalone sidecar. Next unit is `service::search` + `providers` per
+`rust/PORT.md`.
 
 Unit 2 of the post-lift port is done: `gossamer::documents` owns the payload
 helpers and `rust/documents-rs` is enabled (10/10 cases, gate passed, 0.39x

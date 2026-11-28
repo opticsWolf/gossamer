@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gossamer::budget::{content_split, truncate_text};
 use gossamer::cli_args::Parsed;
 use gossamer::documents::absolutize_markdown_links;
-use gossamer::fetch::fetch_html_full_single;
+use gossamer::fetch::{fetch_html_full_single, process_html_pairs};
 use gossamer::jsonfmt::py_dumps_utf8;
 use gossamer::metaextract::meta_extract_all;
 use gossamer::miscutils::{classify_link, sha256_hex};
@@ -69,13 +69,21 @@ fn entry_from_cache(url: &str, entry: &Value, parsed: &Parsed) -> Value {
         .unwrap_or_default();
     let meta = entry.get("meta").cloned().unwrap_or_else(|| json!({}));
     let prov = meta.get("provenance").cloned().unwrap_or_else(|| json!({}));
-    finalize_entry(url, &full, links, &meta, &prov, true, parsed)
+    let method = entry
+        .get("method")
+        .and_then(Value::as_str)
+        .unwrap_or("static");
+    finalize_entry(url, &full, links, &meta, &prov, true, parsed, method)
 }
 
 fn out_len_reached(items: &[Value], cap: i64) -> bool {
     cap > 0 && items.len() as i64 >= cap
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "batch entry shaping mirrors the Python helper"
+)]
 fn finalize_entry(
     url: &str,
     full: &str,
@@ -84,6 +92,7 @@ fn finalize_entry(
     prov: &Value,
     from_cache: bool,
     parsed: &Parsed,
+    method: &str,
 ) -> Value {
     let metadata = compact_metadata(meta);
     let full = absolutize_markdown_links(full, url);
@@ -133,7 +142,7 @@ fn finalize_entry(
         "delivered_links": total_links,
         "total_links": total_links,
         "truncated": markdown_truncated || total_links as i64 >= candidate_cap,
-        "fetch_method": "static",
+        "fetch_method": method,
         "cache_hit": from_cache,
         "revalidated": false,
         "metadata": metadata,
@@ -197,16 +206,69 @@ fn build_entry(
     {
         return entry_from_cache(url, &entry, parsed);
     }
-    if strategy == "browser-only" {
-        runtime.release(url);
-        return json!({
-            "url": url,
-            "error": "browser_oxide is not installed; install the optional extra (pip install \"gossamer-web[browser]\") or use use_smart='static'",
-        });
-    }
     let sleep = runtime.throttle_gap(url, None, now);
     if sleep > 0.0 {
         thread::sleep(Duration::from_secs_f64(sleep));
+    }
+    let browser_page = if matches!(strategy, "browser-only" | "browser-first") {
+        match crate::browser_sidecar::render(url) {
+            Ok(page) => Some(page),
+            Err(error) => {
+                if strategy == "browser-only" {
+                    runtime.release(url);
+                    return json!({"url": url, "error": error.message});
+                }
+                None
+            }
+        }
+    } else {
+        None
+    };
+    if let Some(page) = browser_page {
+        let final_url = if page.url.is_empty() {
+            url.to_string()
+        } else {
+            page.url.clone()
+        };
+        let (full, links, removed) =
+            match process_html_pairs(&page.html, &final_url, candidate_cap_for(parsed) as usize) {
+                Ok(value) => value,
+                Err(error) => {
+                    runtime.release(url);
+                    return json!({"url": url, "error": error.to_string()});
+                }
+            };
+        let mut meta: Value = serde_json::from_str(&meta_extract_all(&page.html, Some(&final_url)))
+            .unwrap_or(Value::Null);
+        if removed > 0
+            && let Some(map) = meta.as_object_mut()
+        {
+            map.insert("hidden_blocks_removed".to_string(), json!(removed));
+        }
+        let prov = json!({
+            "fetched_at": timestamp(),
+            "http_status": 200,
+            "final_url": final_url,
+            "content_type": Value::Null,
+        });
+        if let Some(map) = meta.as_object_mut() {
+            map.insert("provenance".to_string(), prov.clone());
+            map.insert("fetch_strategy".to_string(), json!(strategy));
+        }
+        let link_pairs: Vec<Value> = links
+            .iter()
+            .map(|(link_url, anchor)| json!([link_url, anchor]))
+            .collect();
+        let entry = json!({
+            "markdown": full,
+            "links": link_pairs,
+            "meta": meta,
+            "method": "browser",
+        });
+        runtime.page_cache_put(url, &entry, runtime.now());
+        runtime.mark_visited(url);
+        runtime.release(url);
+        return finalize_entry(url, &full, links, &meta, &prov, false, parsed, "browser");
     }
     let (html, full, links, _removed, meta) = match fetch_html_full_single(
         url,
@@ -251,7 +313,7 @@ fn build_entry(
     runtime.page_cache_put(url, &entry, runtime.now());
     runtime.mark_visited(url);
     runtime.release(url);
-    finalize_entry(url, &full, links, &meta, &prov, false, parsed)
+    finalize_entry(url, &full, links, &meta, &prov, false, parsed, "static")
 }
 
 pub fn run(parsed: &Parsed) -> ExitCode {

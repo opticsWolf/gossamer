@@ -333,86 +333,168 @@ pub fn run(parsed: &Parsed) -> ExitCode {
         .flatten()
         .filter(|entry| raw_entry_matches_strategy(entry, strategy));
 
-    let (html, mut full_markdown, links, entry_meta, provenance, raw_metadata, from_cache) =
-        if let Some(entry) = cached {
-            let markdown = entry
-                .get("markdown")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            let links = entry
-                .get("links")
-                .and_then(Value::as_array)
-                .map(|items| {
-                    items
-                        .iter()
-                        .filter_map(|item| {
-                            let pair = item.as_array()?;
-                            Some((
-                                pair.first()?.as_str()?.to_string(),
-                                pair.get(1)?.as_str()?.to_string(),
-                            ))
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            let entry_meta = entry.get("meta").cloned().unwrap_or_else(|| json!({}));
-            let prov = entry_meta
-                .get("provenance")
-                .cloned()
-                .unwrap_or_else(|| json!({}));
+    let (
+        html,
+        mut full_markdown,
+        links,
+        entry_meta,
+        provenance,
+        raw_metadata,
+        from_cache,
+        fetch_method,
+    ) = if let Some(entry) = cached {
+        let markdown = entry
+            .get("markdown")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let links = entry
+            .get("links")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| {
+                        let pair = item.as_array()?;
+                        Some((
+                            pair.first()?.as_str()?.to_string(),
+                            pair.get(1)?.as_str()?.to_string(),
+                        ))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let entry_meta = entry.get("meta").cloned().unwrap_or_else(|| json!({}));
+        let prov = entry_meta
+            .get("provenance")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let method = entry
+            .get("method")
+            .and_then(Value::as_str)
+            .unwrap_or("static")
+            .to_string();
+        (
+            String::new(),
+            markdown,
+            links,
+            entry_meta,
+            prov,
+            Value::Null,
+            true,
+            method,
+        )
+    } else {
+        if !runtime.robots_allows(&url, now) {
+            pyeprintln!("URL disallowed by robots.txt: {url}");
+            return warning("URL disallowed by robots.txt", &url);
+        }
+        if !runtime.claim(&url) {
+            pyeprintln!("URL already visited or in flight: {url}");
+            return warning("URL already visited", &url);
+        }
+        let sleep = runtime.throttle_gap(&url, None, now);
+        if sleep > 0.0 {
+            thread::sleep(Duration::from_secs_f64(sleep));
+        }
+        let label = if structured {
+            "Structured HTML inspection failed"
+        } else {
+            "HTML inspection failed"
+        };
+        let browser_page = if matches!(strategy, "browser-only" | "browser-first") {
+            match crate::browser_sidecar::render(&url) {
+                Ok(page) => Some(page),
+                Err(error) => {
+                    if strategy == "browser-only" {
+                        runtime.release(&url);
+                        pyeprintln!("{label} for {url}: {}", error.message);
+                        pyprintln!(
+                            "{}",
+                            py_dumps_pretty(
+                                &json!({"error": format!("{label}: {}", error.message)})
+                            )
+                        );
+                        return ExitCode::SUCCESS;
+                    }
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        if let Some(page) = browser_page {
+            let final_url = if page.url.is_empty() {
+                url.clone()
+            } else {
+                page.url.clone()
+            };
+            let (full_markdown, links, removed) = match gossamer::fetch::process_html_pairs(
+                &page.html,
+                &final_url,
+                candidate_cap as usize,
+            ) {
+                Ok(value) => value,
+                Err(error) => {
+                    runtime.release(&url);
+                    let detail = error.to_string();
+                    pyeprintln!("{label} for {url}: {detail}");
+                    pyprintln!(
+                        "{}",
+                        py_dumps_pretty(&json!({"error": format!("{label}: {detail}")}))
+                    );
+                    return ExitCode::SUCCESS;
+                }
+            };
+            let mut raw_metadata: Value =
+                serde_json::from_str(&meta_extract_all(&page.html, Some(&final_url)))
+                    .unwrap_or(Value::Null);
+            if removed > 0
+                && let Some(map) = raw_metadata.as_object_mut()
+            {
+                map.insert("hidden_blocks_removed".to_string(), json!(removed));
+            }
+            let prov = json!({
+                "fetched_at": timestamp(),
+                "http_status": 200,
+                "final_url": final_url,
+                "content_type": Value::Null,
+            });
+            let mut entry_meta = raw_metadata.clone();
+            if let Some(map) = entry_meta.as_object_mut() {
+                map.insert("provenance".to_string(), prov.clone());
+                map.insert("fetch_strategy".to_string(), json!(strategy));
+            }
+            let link_pairs: Vec<Value> = links
+                .iter()
+                .map(|(link_url, anchor)| json!([link_url, anchor]))
+                .collect();
+            let entry = json!({
+                "markdown": full_markdown,
+                "links": link_pairs,
+                "meta": entry_meta,
+                "method": "browser",
+            });
+            runtime.page_cache_put(&url, &entry, runtime.now());
+            runtime.mark_visited(&url);
+            runtime.release(&url);
             (
                 String::new(),
-                markdown,
+                full_markdown,
                 links,
                 entry_meta,
                 prov,
-                Value::Null,
-                true,
+                raw_metadata,
+                false,
+                "browser".to_string(),
             )
         } else {
-            if !runtime.robots_allows(&url, now) {
-                pyeprintln!("URL disallowed by robots.txt: {url}");
-                return warning("URL disallowed by robots.txt", &url);
-            }
-            if !runtime.claim(&url) {
-                pyeprintln!("URL already visited or in flight: {url}");
-                return warning("URL already visited", &url);
-            }
-            let sleep = runtime.throttle_gap(&url, None, now);
-            if sleep > 0.0 {
-                thread::sleep(Duration::from_secs_f64(sleep));
-            }
-            if strategy == "browser-only" {
-                runtime.release(&url);
-                let detail = "browser_oxide is not installed; install the optional extra (pip install \"gossamer-web[browser]\") or use use_smart='static'";
-                let label = if structured {
-                    "Structured HTML inspection failed"
-                } else {
-                    "HTML inspection failed"
-                };
-                pyeprintln!("{label} for {url}: {detail}");
-                pyprintln!(
-                    "{}",
-                    py_dumps_pretty(&json!({"error": format!("{label}: {detail}")}))
-                );
-                return ExitCode::SUCCESS;
-            }
             let (html, full_markdown, links, removed, meta) =
                 match fetch_html_full_single(&url, candidate_cap as usize, max_response_bytes) {
                     Ok(value) => value,
                     Err(error) => {
                         runtime.release(&url);
-                        let detail = match use_smart.as_str() {
-                            "static" => error.to_string(),
-                            "browser" => "cannot unpack non-iterable NoneType object".to_string(),
-                            _ => "browser_oxide is not installed".to_string(),
-                        };
-                        let label = if structured {
-                            "Structured HTML inspection failed"
-                        } else {
-                            "HTML inspection failed"
-                        };
+                        let detail = error.to_string();
                         pyeprintln!("{label} for {url}: {detail}");
                         let payload = json!({"error": format!("{label}: {detail}")});
                         pyprintln!("{}", py_dumps_pretty(&payload));
@@ -466,8 +548,10 @@ pub fn run(parsed: &Parsed) -> ExitCode {
                 prov,
                 raw_metadata,
                 false,
+                "static".to_string(),
             )
-        };
+        }
+    };
     full_markdown = gossamer::documents::absolutize_markdown_links(&full_markdown, &url);
     let http_status = provenance
         .get("http_status")
@@ -617,7 +701,7 @@ pub fn run(parsed: &Parsed) -> ExitCode {
         "delivered_links": total_links,
         "total_links": total_links,
         "truncated": markdown_truncated || total_links as i64 >= candidate_cap,
-        "fetch_method": "static",
+        "fetch_method": fetch_method,
         "cache_hit": from_cache,
         "revalidated": false,
         "metadata": metadata,

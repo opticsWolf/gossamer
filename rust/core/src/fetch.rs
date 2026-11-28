@@ -666,6 +666,18 @@ pub fn process_html(html: &str, url: &str) -> Result<(String, Vec<String>, usize
         .map(|(md, pairs, removed)| (md, pairs.into_iter().map(|(u, _)| u).collect(), removed))
 }
 
+/// Converts already-fetched HTML into markdown, anchored links, and hidden-node count.
+///
+/// Used by browser-rendered pages, where the HTML comes from the optional
+/// `gossamer-browser` sidecar rather than the static HTTP fetch.
+///
+/// # Errors
+///
+/// Returns [`FetchError`] when `url` is not a valid absolute URL.
+pub fn process_html_pairs(html: &str, url: &str, cap: usize) -> Result<ProcessedPage> {
+    process_html_anchored(html, url, cap)
+}
+
 /// Like process_html but keeps anchor text alongside each URL.
 /// Third tuple member: hidden nodes stripped from the fragment (S2).
 fn process_html_anchored(html: &str, url: &str, cap: usize) -> Result<ProcessedPage> {
