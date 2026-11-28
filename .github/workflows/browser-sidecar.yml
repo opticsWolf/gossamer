@@ -13,20 +13,32 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.os }}
+    name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
+            name: Linux x86_64
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
-            binary_name: gossamer-browser
+            package: gossamer-browser-linux-x86_64
           - os: windows-latest
+            name: Windows x86_64
             artifact: gossamer-browser-windows-x86_64
             binary: target/release/gossamer-browser.exe
-            binary_name: gossamer-browser.exe
+            package: gossamer-browser-windows-x86_64.exe
+          - os: macos-latest
+            name: macOS arm64
+            artifact: gossamer-browser-macos-arm64
+            binary: target/release/gossamer-browser
+            package: gossamer-browser-macos-arm64
+          - os: macos-15-intel
+            name: macOS x86_64
+            artifact: gossamer-browser-macos-x86_64
+            binary: target/release/gossamer-browser
+            package: gossamer-browser-macos-x86_64
 
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +61,13 @@ jobs:
           "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
           "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Append
 
+      - name: Install native build dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install nasm llvm cmake ninja pkg-config freetype fontconfig
+          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+
       - name: Cache Cargo
         uses: actions/cache@v4
         with:
@@ -64,6 +83,7 @@ jobs:
         working-directory: rust/browser-sidecar
         env:
           CARGO_TARGET_DIR: target
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: cargo build --release --locked
 
       - name: Smoke check
@@ -81,12 +101,24 @@ jobs:
           cat /tmp/gossamer-browser-smoke.json || true
           grep -q '"ok":false' /tmp/gossamer-browser-smoke.json
 
+      - name: Sign sidecar (macOS)
+        if: runner.os == 'macOS'
+        working-directory: rust/browser-sidecar
+        run: codesign --force --sign - "${{ matrix.binary }}"
+
+      - name: Stage sidecar
+        working-directory: rust/browser-sidecar
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "${{ matrix.binary }}" "dist/${{ matrix.package }}"
+
       - name: Upload sidecar
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: rust/browser-sidecar/${{ matrix.binary }}
+          path: rust/browser-sidecar/dist/${{ matrix.package }}
           if-no-files-found: error
           retention-days: 30
 

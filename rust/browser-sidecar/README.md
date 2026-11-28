@@ -20,6 +20,8 @@ build and lets each platform ship a prebuilt renderer.
 - LLVM/libclang (`LIBCLANG_PATH`) for bindgen
 - CMake, a C/C++ toolchain
 - Linux: `libfreetype-dev` and `libfontconfig-dev` at link time
+- macOS: `brew install nasm llvm cmake ninja pkg-config freetype fontconfig`,
+  then set `LIBCLANG_PATH=$(brew --prefix llvm)/lib`
 
 ```bash
 cd rust/browser-sidecar
@@ -30,11 +32,12 @@ The crate is deliberately **not** a member of the main `rust/` workspace: its
 native dependency tree is large and would make the normal workspace gates
 require the browser toolchain. It has its own `Cargo.lock`.
 
-GitHub Actions builds both platforms in
-`.github/workflows/browser-sidecar.yml`. The workflow runs on `dev_rustify`
-pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag builds attach
-the binaries to a GitHub release. Artifacts from branch builds are retained for
-30 days under the `gossamer-browser-{linux,windows}-x86_64` names.
+GitHub Actions builds Linux x86_64, Windows x86_64, macOS arm64, and macOS
+x86_64 in `.github/workflows/browser-sidecar.yml`. The workflow runs on
+`dev_rustify` pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag
+builds attach the binaries to a GitHub release. Artifacts from branch builds
+are retained for 30 days under names such as
+`gossamer-browser-macos-arm64` and `gossamer-browser-linux-x86_64`.
 
 ## Protocol
 
@@ -82,6 +85,13 @@ The CLI locates the renderer in this order:
    `PATH`)
 2. the directory containing the running `gossamer` executable
 3. `PATH`
+
+Release assets are platform-labelled. Rename the downloaded macOS/Linux binary
+to `gossamer-browser` (or point `GOSSAMER_BROWSER_SIDECAR` at it) so the
+executable-directory lookup and `PATH` lookup find it. macOS binaries are
+ad-hoc signed in CI but not notarized; if Gatekeeper quarantines a downloaded
+copy, remove the quarantine attribute (`xattr -d com.apple.quarantine
+gossamer-browser`) or build it locally.
 
 Other controls:
 
