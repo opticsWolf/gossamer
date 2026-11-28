@@ -9,7 +9,7 @@ moving target — this script is neither).
 Only registry (crates.io) packages are audited; path and git dependencies
 are first-party or direct refs and are audited in their own repositories.
 
-Usage: python scripts/audit_cargo.py [path-to-Cargo.lock]
+Usage: python scripts/audit_cargo.py [path-to-Cargo.lock] (default: rust/python-bindings/Cargo.lock)
 Exit code: 0 = clean, 1 = advisories found, 2 = unexpected error.
 """
 
@@ -41,7 +41,7 @@ def load_registry_packages(lock_text: str) -> list[tuple[str, str]]:
 
 
 def main(argv: list[str]) -> int:
-    lock_path = argv[0] if argv else "Cargo.lock"
+    lock_path = argv[0] if argv else "rust/python-bindings/Cargo.lock"
     try:
         with open(lock_path, encoding="utf-8") as handle:
             packages = load_registry_packages(handle.read())

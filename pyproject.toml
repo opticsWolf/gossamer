@@ -39,8 +39,8 @@ dependencies = [
     # publisher full-text XML via the in-house _core JATS kernel
     # (ported from bobine 0.8.0 jats.rs/mml.rs) — no extra dependency.
     # Rust-backed extractors (same ecosystem as the _core module).
-    # meta-oxide ships INSIDE _core now (src/metaextract.rs depends on
-    # the meta_oxide Rust crate, vendored at vendor/meta_oxide) — no
+    # meta-oxide ships INSIDE _core now (rust/python-bindings/src/metaextract.rs depends on
+    # the meta_oxide Rust crate, vendored at rust/core/vendor/meta_oxide) — no
     # Python bridge package needed, which also un-blocks PyPI publishing
     # (direct git references are rejected by PyPI).
 ]
@@ -85,7 +85,7 @@ module-name = "gossamer._core"
 # so no `include` block is needed — and an explicit file list here was
 # a live trap (it lagged new modules like cache.py / robots.py / ssrf.py).
 python-packages = ["gossamer"]
-manifest-path = "Cargo.toml"
+manifest-path = "rust/python-bindings/Cargo.toml"
 
 # Pin the lint selection so `ruff check` behaves identically across ruff
 # releases (ruff 0.16+ broadened its implicit default ruleset, which would

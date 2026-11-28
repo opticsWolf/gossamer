@@ -1640,9 +1640,13 @@ def _rebind_dispatch_decision():
     sys.path.insert(0, at)
     try:
         from fetch_service_rs import _service_dispatch_decision as rust_decision
-        globals()["_service_dispatch_decision"] = rust_decision
+    except ImportError:
+        # Installed wheels do not ship the optional rust-anything oracle
+        # shims; keep the pure-Python decision as the fallback.
+        return
     finally:
         sys.path.remove(at)
+    globals()["_service_dispatch_decision"] = rust_decision
 
 
 _rebind_dispatch_decision()

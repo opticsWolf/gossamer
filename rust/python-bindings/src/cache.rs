@@ -37,7 +37,9 @@ impl PyCache {
             max_memory_entries,
             max_disk_bytes,
         };
-        Cache::new(config).map(|inner| Self { inner }).map_err(map_error)
+        Cache::new(config)
+            .map(|inner| Self { inner })
+            .map_err(map_error)
     }
 
     fn get(&self, key: &str, now: f64) -> Option<String> {

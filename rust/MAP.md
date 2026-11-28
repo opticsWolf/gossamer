@@ -64,7 +64,7 @@ the claims. Check them against each other at every checkpoint.
   It now owns all deterministic kernels, including `adapters::{common,patents,finance,misc,legal,scholar}`,
   `textlinks`, `compat`, `urlparts`, `urls`, `dedupe`, `cite`, `fetch`, `guard`, `jats`, `jats_mml`,
   `metaextract`, `robots`, `sections`, `tables`, `cacheutils`, `categories`, `miscutils`, `ssrf`,
-  `tokens`, `xmlatom`, and `budget`. Legacy `src/*.rs` modules are thin PyO3 or logging adapters;
+  `tokens`, `xmlatom`, and `budget`. Legacy `rust/python-bindings/src/*.rs` modules are thin PyO3 or logging adapters;
   `text-links-rs` delegates to the core scanner.
 - `rust/core/tests/no_pyo3.rs` enforces ADR-012: no PyO3 dependency or PyO3 types in core source.
 - Verification: core crate 67 unit tests + 2 guard tests + 53 doctests, `text-links-rs` gate
@@ -73,7 +73,7 @@ the claims. Check them against each other at every checkpoint.
 
 ## Checkpoint 2 — wave 1 complete (2026-11-22)
 
-- All deterministic `_core` kernels now live in `rust/core/`; root `src/*.rs` files are thin
+- All deterministic `_core` kernels now live in `rust/core/`; `rust/python-bindings/src/*.rs` files are thin
   compatibility surfaces. No PyO3 tokens or interpreter-global business state remain in core.
 - Adapter cutover order: `common` → `patents` → `finance` → `misc` → `legal` → `scholar`.
   Each unit uses canonical `AdapterError` values and explicit `Option<u32>` interpreter-version

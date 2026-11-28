@@ -31,9 +31,14 @@ pub fn frankfurter_parse_rates(
     date_fallback: Option<&str>,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::frankfurter_parse_rates_impl(body_json, base, date_fallback, max_results))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::frankfurter_parse_rates_impl(
+        body_json,
+        base,
+        date_fallback,
+        max_results,
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -51,9 +56,7 @@ pub fn yahoo_parse_fetch(
     // `{"record": ..., "meta": ...}`; Python attaches raw.
     let fallback = match (record_id, fallback_json) {
         (None, _) => Value::Null,
-        (Some(st), Some(j)) => {
-            serde_json::from_str(j).unwrap_or(Value::String(st.to_string()))
-        }
+        (Some(st), Some(j)) => serde_json::from_str(j).unwrap_or(Value::String(st.to_string())),
         (Some(st), None) => Value::String(st.to_string()),
     };
     core_call(core::yahoo_parse_fetch_impl(response_json, &fallback))
@@ -68,14 +71,14 @@ pub fn yahoo_parse_fetch(
 
 #[pyfunction]
 #[pyo3(signature = (response_json, max_results = 5))]
-pub fn yahoo_parse_search(
-    py: Python,
-    response_json: &str,
-    max_results: i64,
-) -> PyResult<String> {
-    core_call(core::yahoo_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+pub fn yahoo_parse_search(py: Python, response_json: &str, max_results: i64) -> PyResult<String> {
+    core_call(core::yahoo_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -86,9 +89,13 @@ pub fn eurostat_parse_cells(
     code: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::eurostat_parse_cells_impl(response_json, code, max_results))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::eurostat_parse_cells_impl(
+        response_json,
+        code,
+        max_results,
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -98,9 +105,13 @@ pub fn coingecko_parse_search(
     response_json: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::coingecko_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::coingecko_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -121,11 +132,15 @@ pub fn alphavantage_parse_search(
     query_json: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    let query: Value =
-        serde_json::from_str(query_json).unwrap_or(Value::Null);
-    core_call(core::alphavantage_parse_search_impl(response_json, &query, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    let query: Value = serde_json::from_str(query_json).unwrap_or(Value::Null);
+    core_call(core::alphavantage_parse_search_impl(
+        response_json,
+        &query,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -155,11 +170,14 @@ pub fn worldbank_parse_fetch(
     fallback_json: &str,
     record_url: &str,
 ) -> PyResult<String> {
-    let fallback: Value =
-        serde_json::from_str(fallback_json).unwrap_or(Value::Null);
-    core_call(core::worldbank_parse_fetch_impl(response_json, &fallback, record_url))
-        .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    let fallback: Value = serde_json::from_str(fallback_json).unwrap_or(Value::Null);
+    core_call(core::worldbank_parse_fetch_impl(
+        response_json,
+        &fallback,
+        record_url,
+    ))
+    .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -169,8 +187,7 @@ pub fn fred_parse_official(
     response_json: &str,
     fallback_json: &str,
 ) -> PyResult<String> {
-    let fallback: Value =
-        serde_json::from_str(fallback_json).unwrap_or(Value::Null);
+    let fallback: Value = serde_json::from_str(fallback_json).unwrap_or(Value::Null);
     core_call(core::fred_parse_official_impl(response_json, &fallback))
         .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -178,13 +195,8 @@ pub fn fred_parse_official(
 
 #[pyfunction]
 #[pyo3(signature = (response_text, fallback_json = "null"))]
-pub fn fred_parse_csv(
-    py: Python,
-    response_text: &str,
-    fallback_json: &str,
-) -> PyResult<String> {
-    let fallback: Value =
-        serde_json::from_str(fallback_json).unwrap_or(Value::Null);
+pub fn fred_parse_csv(py: Python, response_text: &str, fallback_json: &str) -> PyResult<String> {
+    let fallback: Value = serde_json::from_str(fallback_json).unwrap_or(Value::Null);
     core_call(core::fred_parse_csv_impl(response_text, &fallback))
         .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -199,9 +211,14 @@ pub fn bundesbank_parse(
     key: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::bundesbank_parse_impl(response_xml, flow, key, max_results))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::bundesbank_parse_impl(
+        response_xml,
+        flow,
+        key,
+        max_results,
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]

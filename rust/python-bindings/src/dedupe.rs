@@ -45,9 +45,8 @@ pub fn dedupe_plan(
     items: Vec<DedupeItem>,
     by: Option<Vec<String>>,
 ) -> (Vec<usize>, Vec<(usize, String, String)>) {
-    let fields = by.unwrap_or_else(|| {
-        vec!["doi".to_string(), "url".to_string(), "hash".to_string()]
-    });
+    let fields =
+        by.unwrap_or_else(|| vec!["doi".to_string(), "url".to_string(), "hash".to_string()]);
     let items: Vec<_> = items.into_iter().map(DedupeItem::into_core).collect();
     gossamer::dedupe::dedupe_plan(&items, &fields, crate::pycompat::runtime_minor())
 }

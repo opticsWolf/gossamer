@@ -48,7 +48,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
+            rust/python-bindings/target
           key: ${{ runner.os }}-rust-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-rust-
@@ -115,6 +115,12 @@ jobs:
       - name: Clippy workspace
         run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
 
+      - name: Check binding formatting
+        run: cargo fmt --manifest-path rust/python-bindings/Cargo.toml -- --check
+
+      - name: Clippy Python binding
+        run: cargo clippy --manifest-path rust/python-bindings/Cargo.toml --all-targets -- -D warnings
+
       - name: Smoke-test release binary
         run: rust/app/target/release/gossamer --help >/dev/null
 
@@ -146,13 +152,13 @@ jobs:
       # database pip-audit uses, which mirrors RustSec. Stdlib-only script,
       # no cargo toolchain step (cargo-audit's crates.io release is stale and
       # its prebuilt binaries are a moving target).
-      # The corrected OSV parser exposes RustSec informational advisories in
-      # the legacy PyO3 oracle lock (chrono/fxhash/ttf-parser/unic-*). They are
-      # transitive and currently have no fixed upgrade; keep the step visible
-      # in the log but non-blocking until the oracle is retired.
+      # The Python binding lock currently exposes RustSec advisories in
+      # transitive dependencies (chrono/fxhash/ttf-parser/unic-*/pyo3 0.27).
+      # They have no fixed upgrade on the current PyO3 line; keep the step
+      # visible in the log but non-blocking until the dependency set moves.
       - name: cargo audit (OSV) [advisory]
         continue-on-error: true
-        run: python scripts/audit_cargo.py
+        run: python scripts/audit_cargo.py rust/python-bindings/Cargo.lock
 
   lint:
     runs-on: ubuntu-latest
@@ -170,7 +176,7 @@ jobs:
           components: clippy
 
       - name: Rust clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
 
       - name: Install Python linting tools
         run: pip install "ruff==0.16.4"

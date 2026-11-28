@@ -20,28 +20,35 @@ pub fn courtlistener_parse_search(
     response_json: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::courtlistener_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::courtlistener_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
 pub fn courtlistener_parse_fetch(py: Python, response_json: &str) -> PyResult<String> {
-    core_call(core::courtlistener_parse_fetch_impl(response_json, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::courtlistener_parse_fetch_impl(
+        response_json,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
 #[pyo3(signature = (response_json, max_results = 5))]
-pub fn govinfo_parse_search(
-    py: Python,
-    response_json: &str,
-    max_results: i64,
-) -> PyResult<String> {
-    core_call(core::govinfo_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+pub fn govinfo_parse_search(py: Python, response_json: &str, max_results: i64) -> PyResult<String> {
+    core_call(core::govinfo_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -68,14 +75,14 @@ pub fn hudoc_parse_fetch(py: Python, response_json: &str) -> PyResult<String> {
 
 #[pyfunction]
 #[pyo3(signature = (response_json, max_results = 5))]
-pub fn oldp_parse_search(
-    py: Python,
-    response_json: &str,
-    max_results: i64,
-) -> PyResult<String> {
-    core_call(core::oldp_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+pub fn oldp_parse_search(py: Python, response_json: &str, max_results: i64) -> PyResult<String> {
+    core_call(core::oldp_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -94,14 +101,14 @@ pub fn oldp_parse_law(py: Python, response_json: &str, rid: &str) -> PyResult<St
 
 #[pyfunction]
 #[pyo3(signature = (response_json, max_results = 5))]
-pub fn fed_parse_search(
-    py: Python,
-    response_json: &str,
-    max_results: i64,
-) -> PyResult<String> {
-    core_call(core::fed_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+pub fn fed_parse_search(py: Python, response_json: &str, max_results: i64) -> PyResult<String> {
+    core_call(core::fed_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -118,9 +125,13 @@ pub fn congress_parse_search(
     response_json: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::congress_parse_search_impl(response_json, max_results, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::congress_parse_search_impl(
+        response_json,
+        max_results,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -130,8 +141,7 @@ pub fn congress_parse_fetch(
     response_json: &str,
     fallback_json: &str,
 ) -> PyResult<String> {
-    let fallback: Value =
-        serde_json::from_str(fallback_json).unwrap_or(Value::Null);
+    let fallback: Value = serde_json::from_str(fallback_json).unwrap_or(Value::Null);
     core_call(core::congress_parse_fetch_impl(response_json, &fallback))
         .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -145,9 +155,13 @@ pub fn census_parse_search(
     dataset: &str,
     max_results: i64,
 ) -> PyResult<String> {
-    core_call(core::census_parse_search_impl(response_json, dataset, max_results))
-        .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+    core_call(core::census_parse_search_impl(
+        response_json,
+        dataset,
+        max_results,
+    ))
+    .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }
 
 #[pyfunction]
@@ -165,11 +179,7 @@ pub fn census_parse_fetch(
 
 #[pyfunction]
 #[pyo3(signature = (response_json, part = ""))]
-pub fn ecfr_find_part(
-    py: Python,
-    response_json: &str,
-    part: &str,
-) -> PyResult<String> {
+pub fn ecfr_find_part(py: Python, response_json: &str, part: &str) -> PyResult<String> {
     core_call(core::ecfr_find_part_impl(response_json, part))
         .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -190,12 +200,12 @@ pub fn ecfr_part_record(
 
 #[pyfunction]
 #[pyo3(signature = (tree_json, title_s = ""))]
-pub fn ecfr_title_record(
-    py: Python,
-    tree_json: &str,
-    title_s: &str,
-) -> PyResult<String> {
-    core_call(core::ecfr_title_record_impl(tree_json, title_s, runtime_minor()))
-        .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
-        .map_err(|e| to_py_err(py, e))
+pub fn ecfr_title_record(py: Python, tree_json: &str, title_s: &str) -> PyResult<String> {
+    core_call(core::ecfr_title_record_impl(
+        tree_json,
+        title_s,
+        runtime_minor(),
+    ))
+    .and_then(|v| serde_json::to_string(&v).map_err(|e| e.to_string()))
+    .map_err(|e| to_py_err(py, e))
 }

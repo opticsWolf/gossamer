@@ -175,11 +175,11 @@ only as thin adapters.
 Decision: Establish a pure Rust library crate as the single authoritative core (path `rust/core/`,
 crates.io name `gossamer-web` — verified available at 2026-11-22 — internal lib name `gossamer`).
 It must not depend on `pyo3`, `Python`,
-`Bound`, `PyResult`, or Python-specific exception types. A separate Python binding crate (tentative
-path `python-bindings/`, lib name `_core`) will contain only argument/result marshaling and
-`#[pymodule]` registration, and will depend on the pure core. `rust/app` will depend on the pure
-core directly. The existing root `Cargo.toml`/`src/` tree is the legacy binding implementation and
-is retired only after parity.
+`Bound`, `PyResult`, or Python-specific exception types. A separate Python binding crate
+(`rust/python-bindings`, lib name `_core`) contains only argument/result marshaling and
+`#[pymodule]` registration, and depends on the pure core. `rust/app` depends on the pure
+core directly. The binding crate was moved out of the repository root so there is exactly one
+shipping Python binding (ADR-021).
 
 Consequences:
 - No business logic may be added to the binding crate.
@@ -195,8 +195,7 @@ Consequences:
   portable Rust types in the core; conversion happens in the binding crate.
 - This is a staged cutover: move a module to the pure core, keep its binding wrapper delegating to
   it, run the existing parity suite, then remove the old copy. Do not rewrite all 141 wrappers at once.
-- Until the cutover finishes, the legacy root crate remains the Python wheel source and maturin
-  `manifest-path` stays unchanged.
+- The Python wheel source is now `rust/python-bindings` (ADR-021), not the repository root.
 
 Supersedes the open choice in ADR-010's context regarding whether to add `rlib` to the legacy crate:
 we choose a new pure core plus thin binding crate, not an `rlib` added to the PyO3-infected crate.
@@ -316,3 +315,19 @@ Consequences:
   workspace gates depend on that toolchain. It has its own `Cargo.lock`.
 - GitHub Actions builds Linux and Windows x86_64 artifacts; tag builds attach
   them to a release. A native browser abort is contained in the child process.
+
+## ADR-021: one shipping Python binding crate
+
+- Date: 2026-11-28.
+- The Python wheel is built by exactly one binding crate,
+  `rust/python-bindings`, with maturin manifest
+  `rust/python-bindings/Cargo.toml`.
+- That crate registers `gossamer._core` and contains only marshaling, PyO3
+  classes, and exception mapping. All algorithms stay in `rust/core`.
+- The binding crate is a standalone workspace with its own `Cargo.lock`, so the
+  main `rust/` workspace and the standalone app never inherit
+  `pyo3/extension-module`.
+- The generated `rust/*-rs` crates are development-only oracle shims. They are
+  not packaged in the wheel and are retired after the Python oracle is retired.
+- Deployment remains two products from one core: `rust/app` (Rust binary/crate)
+  and `rust/python-bindings` (wheel).

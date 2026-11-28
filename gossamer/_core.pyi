@@ -1,9 +1,9 @@
 """Type stubs for the Rust core module.
 
-``_core`` is built from ``src/lib.rs`` by maturin (PyO3, abi3). This stub
+``_core`` is built from ``rust/python-bindings/src/lib.rs`` by maturin (PyO3, abi3). This stub
 mirrors the exported ``#[pyfunction]`` signatures so type checkers see
 real annotations instead of ``Any`` (see py.typed). Keep in sync with
-src/lib.rs — the ``#[pyo3(signature = ...)]`` attributes are the source
+that file — the ``#[pyo3(signature = ...)]`` attributes are the source
 of truth for parameter names and defaults.
 """
 

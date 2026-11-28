@@ -11,9 +11,9 @@ use scraper::Html;
 use url::Url;
 
 use super::fetch::{
-    ConditionalPage, ExtractedTableGrid, FullPage, PyBatchResult, extract_links_with_text,
-    fetch_and_extract_single, fetch_and_extract_single_anchored,
+    extract_links_with_text, fetch_and_extract_single, fetch_and_extract_single_anchored,
     fetch_conditional_single, fetch_html_full_single, fetch_many, max_response_bytes, process_html,
+    ConditionalPage, ExtractedTableGrid, FullPage, PyBatchResult,
 };
 
 /// Process HTML already fetched/rendered by the caller into markdown, links, and hidden count.
@@ -89,8 +89,8 @@ pub(crate) fn extract_links_from_html(
 ) -> PyResult<Vec<(String, String)>> {
     py.detach(|| {
         let document = Html::parse_document(&html);
-        let base = Url::parse(&url)
-            .map_err(|e| PyValueError::new_err(format!("URL parse error: {e}")))?;
+        let base =
+            Url::parse(&url).map_err(|e| PyValueError::new_err(format!("URL parse error: {e}")))?;
         Ok(extract_links_with_text(&document, &base, max_links))
     })
 }

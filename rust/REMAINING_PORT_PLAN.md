@@ -113,7 +113,7 @@ more formatting kernels; the caller-side state machine must be ported too.
 ### 2.5 Rust/Python surface counts
 
 ```text
-functions under root src/ (legacy PyO3 wrappers): 206
+functions under rust/python-bindings/src/:         206
 functions under rust/app/src/units/:                96
 functions under rust/core/src/:                    820
 provider classes in gossamer/research_providers.py: 40

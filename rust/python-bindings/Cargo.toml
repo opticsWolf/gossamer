@@ -1,0 +1,27 @@
+[package]
+name = "gossamer-python"
+version = "0.11.1"
+edition = "2021"
+description = "Thin PyO3 binding for the pure gossamer Rust core"
+authors = ["opticsWolf"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/opticsWolf/gossamer"
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+gossamer = { package = "gossamer-web", path = "../core" }
+pyo3 = { version = "0.27", features = ["extension-module", "abi3-py38"] }
+# Marshaling dependencies only. Everything else comes through `gossamer`.
+scraper = "0.22"
+url = "2.5"
+log = "0.4"
+serde_json = { version = "1.0.151", features = ["preserve_order"] }
+
+[profile.release]
+strip = true   # Remove debug symbols
+lto = true     # Link-time optimization
+
+[workspace]

@@ -29,10 +29,7 @@ pub fn patentsview_parse_fetch_impl(response_json: &str) -> Result<Vec<Value>, S
     gossamer::adapters::patents::patentsview_parse_fetch_impl(response_json).map_err(map_err)
 }
 
-pub fn epo_parse_search_impl(
-    response_xml: &str,
-    max_results: i64,
-) -> Result<Vec<Value>, String> {
+pub fn epo_parse_search_impl(response_xml: &str, max_results: i64) -> Result<Vec<Value>, String> {
     gossamer::adapters::patents::epo_parse_search_impl(response_xml, max_results).map_err(map_err)
 }
 
@@ -44,33 +41,24 @@ pub fn kipris_parse_search_impl(
     response_xml: &str,
     max_results: i64,
 ) -> Result<Vec<Value>, String> {
-    gossamer::adapters::patents::kipris_parse_search_impl(response_xml, max_results).map_err(map_err)
+    gossamer::adapters::patents::kipris_parse_search_impl(response_xml, max_results)
+        .map_err(map_err)
 }
 
 pub fn kipris_parse_fetch_impl(response_xml: &str) -> Result<Value, String> {
     gossamer::adapters::patents::kipris_parse_fetch_impl(response_xml).map_err(map_err)
 }
 
-pub fn lens_parse_search_impl(
-    response_json: &str,
-    max_results: i64,
-) -> Result<Vec<Value>, String> {
-    gossamer::adapters::patents::lens_parse_search_impl(
-        response_json,
-        max_results,
-        runtime_minor(),
-    )
-    .map_err(map_err)
+pub fn lens_parse_search_impl(response_json: &str, max_results: i64) -> Result<Vec<Value>, String> {
+    gossamer::adapters::patents::lens_parse_search_impl(response_json, max_results, runtime_minor())
+        .map_err(map_err)
 }
 
 pub fn lens_parse_fetch_impl(response_json: &str) -> Result<Vec<Value>, String> {
     gossamer::adapters::patents::lens_parse_fetch_impl(response_json).map_err(map_err)
 }
 
-pub fn google_patents_parse_fetch_impl(
-    html: &str,
-    rid: &str,
-) -> Result<(Value, Value), String> {
+pub fn google_patents_parse_fetch_impl(html: &str, rid: &str) -> Result<(Value, Value), String> {
     gossamer::adapters::patents::google_patents_parse_fetch_impl(html, rid).map_err(map_err)
 }
 
@@ -95,11 +83,7 @@ pub fn patentsview_parse_fetch(py: Python, response_json: &str) -> PyResult<Stri
 
 #[pyfunction]
 #[pyo3(signature = (response_xml, max_results = 5))]
-pub fn epo_parse_search(
-    py: Python,
-    response_xml: &str,
-    max_results: i64,
-) -> PyResult<String> {
+pub fn epo_parse_search(py: Python, response_xml: &str, max_results: i64) -> PyResult<String> {
     epo_parse_search_impl(response_xml, max_results)
         .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -114,11 +98,7 @@ pub fn epo_parse_fetch(py: Python, response_xml: &str) -> PyResult<String> {
 
 #[pyfunction]
 #[pyo3(signature = (response_xml, max_results = 5))]
-pub fn kipris_parse_search(
-    py: Python,
-    response_xml: &str,
-    max_results: i64,
-) -> PyResult<String> {
+pub fn kipris_parse_search(py: Python, response_xml: &str, max_results: i64) -> PyResult<String> {
     kipris_parse_search_impl(response_xml, max_results)
         .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))
@@ -133,11 +113,7 @@ pub fn kipris_parse_fetch(py: Python, response_xml: &str) -> PyResult<String> {
 
 #[pyfunction]
 #[pyo3(signature = (response_json, max_results = 5))]
-pub fn lens_parse_search(
-    py: Python,
-    response_json: &str,
-    max_results: i64,
-) -> PyResult<String> {
+pub fn lens_parse_search(py: Python, response_json: &str, max_results: i64) -> PyResult<String> {
     lens_parse_search_impl(response_json, max_results)
         .and_then(|v| serde_json::to_string(&Value::Array(v)).map_err(|e| e.to_string()))
         .map_err(|e| to_py_err(py, e))

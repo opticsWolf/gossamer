@@ -208,7 +208,7 @@ Fielded `title:`/`author:` search is deferred until the provider's current gramm
 #### E2. Semantic Scholar provider integration (implemented)
 
 **Status:** Implemented in `0.9.15`; opt-in and keyless-capable, with OpenAlex retained as the default.
-**Likely files:** `gossamer/research_providers.py`, `gossamer/research_categories.py`, `gossamer/settings.py`, `gossamer/_core.pyi`, `src/adapters/scholar.rs`, `src/lib.rs`, `src/adapters/tests.rs`, `tests/test_research_providers.py`, `tests/test_research_categories.py`, `tests/test_live_smoke.py`, provider/docs tables.
+**Likely files:** `gossamer/research_providers.py`, `gossamer/research_categories.py`, `gossamer/settings.py`, `gossamer/_core.pyi`, `rust/core/src/adapters/scholar.rs`, `rust/python-bindings/src/lib.rs`, `tests/test_research_providers.py`, `tests/test_research_categories.py`, `tests/test_live_smoke.py`, provider/docs tables.
 
 1. **Verified before implementation:** the official Graph API uses `/paper/search` and `/paper/{paper_id}`, `query`/`fields`/`limit`/`offset`, a 100-item page limit and a 1,000-result relevance cap. `/paper/{paper_id}` accepts `DOI:` identifiers. The API tutorial documents the optional `x-api-key` header and individual 1 request/second allowance; unauthenticated callers share a pool.
 2. **Done:** `SemanticScholarAdapter(ResourceAdapter)` uses provider id `semanticscholar` in the scholarly domain. `GOSSAMER_SEMANTICSCHOLAR_API_KEY` is optional, registered in `settings.py`/keystore, and sent only as `x-api-key`. The adapter never silently falls back to another provider.

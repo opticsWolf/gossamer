@@ -1,7 +1,7 @@
 name: Release
 
 # Publishing happens on version tag push (e.g. `git tag v0.9.0 && git push
-# origin v0.9.0`). The tag MUST match Cargo.toml/pyproject.toml — enforced
+# origin v0.9.0`). The tag MUST match the binding Cargo.toml/pyproject.toml — enforced
 # by the check-tag job below.
 
 on:
@@ -18,11 +18,11 @@ jobs:
       - name: Tag matches package version
         run: |
           TAG="${GITHUB_REF#refs/tags/v}"
-          CARGO=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+          CARGO=$(grep '^version' rust/python-bindings/Cargo.toml | head -1 | cut -d'"' -f2)
           PYPROJ=$(grep '^version' pyproject.toml | head -1 | cut -d'"' -f2)
           echo "tag=$TAG cargo=$CARGO pyproject=$PYPROJ"
           [ "$TAG" = "$CARGO" ] && [ "$TAG" = "$PYPROJ" ] || {
-            echo "::error::tag v$TAG != Cargo.toml ($CARGO) / pyproject.toml ($PYPROJ)"
+            echo "::error::tag v$TAG != rust/python-bindings/Cargo.toml ($CARGO) / pyproject.toml ($PYPROJ)"
             exit 1
           }
 

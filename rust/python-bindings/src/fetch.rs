@@ -15,8 +15,7 @@ pub type FullPage = gossamer::fetch::FullPage;
 pub type ConditionalPage = gossamer::fetch::ConditionalPage;
 pub type ExtractedTableGrid = gossamer::tables::ExtractedTableGrid;
 pub type PyBatchResult = gossamer::fetch::BatchResult;
-type BatchOutcome =
-    Vec<(String, Result<gossamer::fetch::BatchPage, String>)>;
+type BatchOutcome = Vec<(String, Result<gossamer::fetch::BatchPage, String>)>;
 
 #[pyfunction]
 pub(crate) fn configure_http(
@@ -28,10 +27,7 @@ pub(crate) fn configure_http(
     gossamer::fetch::configure_http(proxy, user_agent, headers, cookies);
 }
 
-pub(crate) fn process_html(
-    html: &str,
-    url: &str,
-) -> Result<(String, Vec<String>, usize), String> {
+pub(crate) fn process_html(html: &str, url: &str) -> Result<(String, Vec<String>, usize), String> {
     gossamer::fetch::process_html(html, url).map_err(|e| e.message().to_owned())
 }
 
@@ -39,8 +35,7 @@ pub(crate) fn fetch_and_extract_single(
     url: &str,
     max_bytes: usize,
 ) -> Result<(String, Vec<String>), String> {
-    gossamer::fetch::fetch_and_extract_single(url, max_bytes)
-        .map_err(|e| e.message().to_owned())
+    gossamer::fetch::fetch_and_extract_single(url, max_bytes).map_err(|e| e.message().to_owned())
 }
 
 pub(crate) fn fetch_and_extract_single_anchored(
@@ -57,8 +52,7 @@ pub(crate) fn fetch_html_full_single(
     cap: usize,
     max_bytes: usize,
 ) -> Result<FullPage, String> {
-    gossamer::fetch::fetch_html_full_single(url, cap, max_bytes)
-        .map_err(|e| e.message().to_owned())
+    gossamer::fetch::fetch_html_full_single(url, cap, max_bytes).map_err(|e| e.message().to_owned())
 }
 
 pub(crate) fn fetch_many(

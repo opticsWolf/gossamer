@@ -14,9 +14,7 @@ fn map_error(err: BudgetError) -> PyErr {
     match err.kind() {
         BudgetErrorKind::Attribute => PyAttributeError::new_err(err.message().to_owned()),
         BudgetErrorKind::Type => PyTypeError::new_err(err.message().to_owned()),
-        BudgetErrorKind::Value => {
-            PyValueError::new_err(format!("ValueError: {}", err.message()))
-        }
+        BudgetErrorKind::Value => PyValueError::new_err(format!("ValueError: {}", err.message())),
         BudgetErrorKind::Token => PyValueError::new_err(err.message().to_owned()),
     }
 }

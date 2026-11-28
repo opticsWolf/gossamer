@@ -16,7 +16,7 @@ Optional extras: `browser` (stealth headless rendering; macOS/Windows
 only on PyPI), `guard` (prompt-injection detector), `embed` (planned:
 local embeddings). Dev-only deps in `requirements.txt`.
 
-After touching `Cargo.toml` or `src/*.rs`:
+After touching `rust/python-bindings/Cargo.toml` or `rust/python-bindings/src/*.rs`:
 
 ```powershell
 .venv\Scripts\python.exe -m maturin develop --release
@@ -27,7 +27,7 @@ After touching `Cargo.toml` or `src/*.rs`:
 ```powershell
 pytest                          # slow live tests are deselected by default
 uv tool run ruff@0.16.4 check gossamer/   # package dir only
-cargo clippy --all-targets -- -D warnings
+cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
 ```
 
 CI (`.github/workflows/ci.yml`) runs all three plus `pip-audit` +
@@ -48,7 +48,7 @@ CI (`.github/workflows/ci.yml`) runs all three plus `pip-audit` +
   apostrophes. One finding or one coherent feature per commit.
 - **Version bumps:** feature/fix = +0.1 for a tier, +0.0.1 for a fix; no
   bump for docs/tests/git-hygiene only. Bump `pyproject.toml`,
-  `Cargo.toml`, and `Cargo.lock` together. The README test-count badge must
+  `rust/python-bindings/Cargo.toml`, and `rust/python-bindings/Cargo.lock` together. The README test-count badge must
   track the final count.
 - **Plans:** working documents live in `docs/` as
   `*_PLAN.md` / `CODE_REVIEW_*.md` (tracked history, not user docs).

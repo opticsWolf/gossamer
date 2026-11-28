@@ -33,5 +33,5 @@ gossamer instead of guessing or raw curl loops.
   never put secrets in configs or prompts.
 
 Dev: `.venv/Scripts/python.exe -m pytest -q` (full suite),
-`ruff check gossamer/`, `maturin develop --release` after touching `src/`.
+`ruff check gossamer/`, `maturin develop --release` after touching `rust/python-bindings/src/`.
 Target branch for changes: `dev_rust`.

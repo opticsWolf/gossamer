@@ -12,7 +12,8 @@ network policy, a malicious page can instruct the agent to fetch:
 
 Every fetch entry point that accepts an LLM-supplied URL must call
 ``validate_public_url`` first. The Rust core enforces the same policy on
-every request and redirect hop (defense in depth, see ``src/lib.rs``).
+every request and redirect hop (defense in depth, see
+``rust/python-bindings/src/lib.rs``).
 
 Known limitation: DNS is resolved here and resolved again by the HTTP
 client; a hostile DNS server could rebind between the two lookups. The

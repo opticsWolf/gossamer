@@ -25,7 +25,10 @@ fn python_os_error(error: &std::io::Error, path: &str) -> String {
 }
 
 pub fn run(argv: &[String]) -> ExitCode {
-    let lock_path = argv.first().map(String::as_str).unwrap_or("Cargo.lock");
+    let lock_path = argv
+        .first()
+        .map(String::as_str)
+        .unwrap_or("rust/python-bindings/Cargo.lock");
 
     let lock_text = match std::fs::read_to_string(lock_path) {
         Ok(text) => text,

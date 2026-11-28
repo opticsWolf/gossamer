@@ -34,7 +34,7 @@ members = [
   "verify-bundled-assets-rs",
 ]
 default-members = ["app"]
-exclude = ["core/vendor/meta_oxide", "browser-sidecar"]
+exclude = ["core/vendor/meta_oxide", "browser-sidecar", "python-bindings"]
 
 [profile.release]
 lto = true

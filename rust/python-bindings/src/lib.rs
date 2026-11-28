@@ -1,24 +1,23 @@
 mod adapters;
+mod bridge;
 mod budget;
+mod cache;
+mod cacheutils;
 mod categories;
 mod cite;
 mod dedupe;
-mod guard;
-mod robots;
-mod ssrf;
-mod tokens;
-mod pycompat;
-mod xmlatom;
-mod cache;
-mod cacheutils;
-mod miscutils;
-mod metaextract;
-mod sections;
-mod textlinks;
-mod urls;
-mod bridge;
 mod fetch;
+mod guard;
 mod jats;
+mod metaextract;
+mod miscutils;
+mod pycompat;
+mod robots;
+mod sections;
+mod ssrf;
+mod textlinks;
+mod tokens;
+mod urls;
 
 use pyo3::prelude::*;
 
@@ -111,7 +110,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(adapters::semanticscholar_parse_fetch, m)?)?;
     m.add_function(wrap_pyfunction!(adapters::huggingface_parse_search, m)?)?;
     m.add_function(wrap_pyfunction!(adapters::huggingface_parse_fetch, m)?)?;
-    m.add_function(wrap_pyfunction!(adapters::huggingface_papers_parse_search, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        adapters::huggingface_papers_parse_search,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(adapters::crossref_parse_search, m)?)?;
     m.add_function(wrap_pyfunction!(adapters::crossref_parse_fetch, m)?)?;
     m.add_function(wrap_pyfunction!(adapters::openlibrary_parse_search, m)?)?;
@@ -151,7 +153,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(adapters::google_patents_parse_fetch, m)?)?;
     m.add_function(wrap_pyfunction!(cacheutils::cache_disk_key, m)?)?;
     m.add_function(wrap_pyfunction!(cacheutils::cache_human_size, m)?)?;
-    m.add_function(wrap_pyfunction!(cacheutils::resource_ext_from_content_type, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        cacheutils::resource_ext_from_content_type,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(cacheutils::resource_safe_name, m)?)?;
     m.add_function(wrap_pyfunction!(miscutils::domain_of, m)?)?;
     m.add_function(wrap_pyfunction!(miscutils::sha256_hex, m)?)?;

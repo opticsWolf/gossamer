@@ -139,42 +139,52 @@ return a normal error. The stealth search provider uses the same worker. `GOSSAM
 legacy in-process path for debugging. Evidence:
 `docs/browser_oxide_crash.md`.
 
-## 4. Rust core (`src/`, `_core`)
+## 4. Rust core and Python binding
 
-### Module map
+Production logic lives in `rust/core` (crate `gossamer-web`, lib `gossamer`).
+The only Python extension shipped in the wheel is `rust/python-bindings`
+(lib `_core`), a standalone workspace: every `#[pyfunction]` converts
+arguments, calls `gossamer::*`, and maps errors back to Python exceptions.
+No algorithm lives in the binding crate. `rust/app` is the Rust-only
+CLI/MCP front end over the same core. ADR-012 enforces that `rust/core`
+has no PyO3 dependency or PyO3 types.
+
+### Core module map
 
 | Module | Kernels |
 |---|---|
-| `adapters/` | all 40 provider row-builders (`*_parse_search/fetch`): `common` (shared error/type helpers), `finance`, `legal`, `scholar`, `patents`, `misc`, `tests` — `mod.rs` re-exports keep every `crate::adapters::*` path stable |
-| `metaextract.rs` | HTML metadata via the `meta_oxide` crate FFI + `sparse()`/normalizers matching `to_py_dict` shapes |
-| `xmlatom.rs` | ATOM/XML traversal (arXiv/PubMed), SDMX-ML (Bundesbank/BIS), namespace-URI resolution |
-| `jats.rs` + `jats_mml.rs` | in-house JATS converter (ported from bobine 0.8.0: `convert_jats_str` + MathML→LaTeX + `split_cmds`; `roxmltree` the only new crate) |
-| `ssrf.rs` | IP/DNS allow-list logic mirroring CPython `ipaddress` tables |
-| `robots.rs` | robots.txt parser (fetch half stays Python) |
-| `guard.rs` | prompt-injection regexes/heuristics, byte-identical scans |
-| `cite.rs` | BibTeX/CSL-JSON/APA/MLA formatters |
-| `categories.rs` | keyword routing tables |
-| `tokens.rs` | registry-first encodings + 6 embedded BPEs (`tiktoken-rs`) |
-| `budget.rs` | truncate/fit/shrink with `ensure_ascii` fidelity rules |
-| `sections.rs` | ATX+Setext sectioning, bit-identical BM25 |
-| `dedupe.rs` | dedupe planning over canonical URLs |
-| `textlinks.rs`, `urls.rs` | link-text scan, normalize/canonical/hash |
-| `cacheutils.rs` | disk-key (blake2b-128), human sizes, content-type ext, safe names |
-| `miscutils.rs` | domain-of, sha256-hex, link classification, page ranges |
-| `pycompat.rs` | `py_strip`/`py_repr`/`char_head`/`char_slice`/splitlines — CPython string semantics Rust lacks |
-| `lib.rs` | `#[pymodule] _core` registry only (all paths explicit) |
-| `fetch.rs` | blocking HTTP transport: shared Tokio runtime (`block_on`), client singleton, overrides, SSRF-net, HTML stripping, retry |
-| `bridge.rs` | the 10 fetch `#[pyfunction]` wrappers + logging/tables served through `_core` |
+| `adapters/` | all provider row-builders (`*_parse_search/fetch`): `common`, `finance`, `legal`, `scholar`, `patents`, `misc` |
+| `fetch.rs`, `robots.rs`, `ssrf.rs`, `cache.rs` | HTTP transport and policy, robots parser, IP/DNS allow-list, cache tiers |
+| `document.rs`, `documents.rs`, `tables.rs`, `jats.rs` + `jats_mml.rs`, `metaextract.rs`, `xmlatom.rs` | document extraction, JATS/MathML, metadata, table grids, ATOM/SDMX traversal |
+| `discovery.rs`, `sitemap.rs`, `openaccess.rs`, `downloader.rs`, `resourcestore.rs` | resource discovery, open-access lookup, downloads/resume, asset store |
+| `search.rs`, `providers/`, `service/` | search normalization, provider dispatch/parsers, search/crawl/research services |
+| `mcp.rs`, `mcp_transport.rs`, `agent.rs`, `runtime.rs` | MCP tool bodies/transport, agent boundaries, runtime state |
+| `config.rs`, `cli_args.rs`, `cli_help.rs`, `jsonfmt.rs` | resolved configuration, frozen argparse/help data, Python-compatible JSON |
+| `guard.rs`, `cite.rs`, `categories.rs`, `tokens.rs`, `budget.rs`, `sections.rs` | guard scans, citation formatters, routing, token budgets, sectioning |
+| `dedupe.rs`, `textlinks.rs`, `urls.rs`, `urlparts.rs`, `cacheutils.rs`, `miscutils.rs` | canonical URLs, link scans, disk keys, size/range helpers |
+| `compat.rs`, `stats.rs`, `taxonomy.rs`, `research_merge.rs`, `port.rs`, `browser_policy.rs` | CPython-compatible string semantics and remaining deterministic kernels |
+
+### Binding module map
+
+| Module | Marshaling only |
+|---|---|
+| `lib.rs` | `#[pymodule] _core` registry and startup runtime-version note |
+| `adapters/` | `#[pyfunction]` wrappers for every provider parse/search/fetch row |
+| `fetch.rs`, `bridge.rs` | HTTP configuration, page/batch calls, the 10 fetch wrappers |
+| `cite.rs` | Python-visible `Record` class and citation field conversion |
+| `cache.rs`, `cacheutils.rs`, `categories.rs`, `dedupe.rs`, `budget.rs` | thin argument/result adapters over core |
+| `guard.rs`, `jats.rs`, `metaextract.rs`, `miscutils.rs`, `robots.rs`, `sections.rs` | thin argument/result adapters over core |
+| `ssrf.rs`, `textlinks.rs`, `tokens.rs`, `urls.rs`, `pycompat.rs` | thin adapters; `pycompat` records the importing interpreter minor version |
 
 ### Boundary rules (normative for new ports)
 
 1. **Signatures take/return strings.** JSON in, JSON string out.
    Native ints/floats only for leaf helpers (`human_size`,
    `parse_page_range`); dicts/lists never cross as objects.
-2. **Wrappers own fallibility order.** The first fallible expression
-   (JSON parse, `ET.fromstring`, `.encode`/`.split` type gates) runs in
-   Python so malformed inputs raise the original exception type from
-   the original place.
+2. **Bindings own argument parsing and exception mapping.** JSON is
+   parsed in the wrapper; malformed inputs raise the same Python
+   exception type and text the legacy helper raised. Fallible work
+   itself delegates to core.
 3. **Error mapping is exact.** Kernel `Err(String)` values carry a
    `Kind: message` prefix decoded to `AttributeError`/`TypeError`/
    `ValueError`/`KeyError`/`IndexError`/`RuntimeError` with identical
@@ -182,9 +192,10 @@ legacy in-process path for debugging. Evidence:
    dict-iteration order effects, eager double-pops).
 4. **Truthiness and slicing are Python's.** `is_truthy`, negative
    index clipping, char (never byte) slicing, strip-sets — all in
-   `pycompat`, never ad hoc.
-5. **Bytes stay out.** Magic-byte sniffing, file I/O, wall-clock
-   time, randomness, and network stay Python. Known crossings that
+   `rust/core/src/compat.rs`, never ad hoc.
+5. **Python objects stop at the boundary.** Bindings exchange JSON
+   strings and native leaves; file I/O, wall-clock time, randomness,
+   and network belong to core or the Rust app. Known crossings that
    cannot work: lone surrogates (invalid UTF-8), NaN payloads,
    non-JSON-native ids (arrive `str()`-rendered).
 6. **Error spellings follow the running interpreter.** A few CPython
@@ -289,10 +300,10 @@ is absent (`risk: None`). No import, no latency when disabled.
   `area_*` markers by filename (`tests/conftest.py`).
 - **Source pins** (`test_m9_http_pool.py`, `test_m15_retry_after.py`):
   assert on the Rust transport source itself (client singleton,
-  retry-after branch) — they read `src/fetch.rs` since the `lib.rs`
+  retry-after branch) — they read `rust/python-bindings/src/fetch.rs` since the `lib.rs`
   split (registry / transport / bridge).
 - **Optional oracle deps**: `test_rust_parity_metaextract.py` needs a
-  `meta_oxide` build from the local fork (same rev `src/metaextract.rs`
+  `meta_oxide` build from the local fork (same rev `rust/python-bindings/src/metaextract.rs`
   pins) and `test_citations.py` needs `citeproc-py` +
   `citeproc-py-styles` (styles are a separate package — without them
   the tests silently take the fallback and fail); both skip
@@ -436,7 +447,7 @@ wheel is PyPI-clean.
 
 `maturin develop --release` builds `_core` in place
 (`abi3`, LTO + stripped release profile). Versions move together
-(`pyproject.toml`, `Cargo.toml` + lockfile) 0.0.1 per milestone with
+(`pyproject.toml`, `rust/python-bindings/Cargo.toml` + lockfile) 0.0.1 per milestone with
 a `CHANGELOG.md` entry; every bump is committed and pushed. The
 `meta_oxide` crate is vendored at `vendor/meta_oxide/` (path dependency;
 the fork remote is gone — provenance in `vendor/README.md`), so fresh

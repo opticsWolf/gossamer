@@ -3,16 +3,13 @@
 //! All record-building and formatter logic lives in the pure `gossamer` core (ADR-012). This
 //! module contains only the Python-visible record class, field marshaling, and exception mapping.
 
-use pyo3::exceptions::{
-    PyAttributeError, PyIndexError, PyKeyError, PyTypeError, PyValueError,
-};
+use pyo3::exceptions::{PyAttributeError, PyIndexError, PyKeyError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
 use gossamer::cite::{
-    CitationError, CitationErrorKind, Record, abstract_from_raw, apa_approx,
-    citation_record_from_json as core_citation_record_from_json, mla_approx, to_bibtex, to_csl_json,
-    venue_from_raw,
+    abstract_from_raw, apa_approx, citation_record_from_json as core_citation_record_from_json,
+    mla_approx, to_bibtex, to_csl_json, venue_from_raw, CitationError, CitationErrorKind, Record,
 };
 
 #[pyclass]

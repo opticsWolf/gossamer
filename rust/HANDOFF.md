@@ -95,13 +95,14 @@ retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_
 ## Files that matter now
 
 - Plan/claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–013 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule)
+- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–021 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding)
 - Workspace: [Cargo.toml](Cargo.toml) and [.cargo/config.toml](.cargo/config.toml)
 - Measured state: [PORT_MAP.md](PORT_MAP.md)
 - Units: [skills-rs](skills-rs), [audit-cargo-rs](audit-cargo-rs),
   [verify-bundled-assets-rs](verify-bundled-assets-rs), [text-links-rs](text-links-rs)
 - Shared errors: [port-error](port-error) — `ErrorKind` / `PortError`
 - Pure core: [core](core) — crates.io name `gossamer-web`, internal lib `gossamer`, no PyO3
+- Python wheel binding: [python-bindings](python-bindings) — the only `_core` crate, marshaling only
 - Front door: [app](app) — glue in `src/units/`
 - App cases: [app-cases](app-cases) — 75 deterministic CLI/script replay cases
 - Fixtures: [fixtures](fixtures) — locks and wheel/sdist artifacts used by record/replay
@@ -155,7 +156,7 @@ The pure core is established at `rust/core/` (`gossamer-web` published, `gossame
 name). It owns every deterministic kernel, including
 `adapters::{common,patents,finance,misc,legal,scholar}`, `textlinks`, `compat`, `urlparts`, `urls`,
 `dedupe`, `cite`, `fetch`, `guard`, `jats`, `jats_mml`, `metaextract`, `robots`, `sections`, `tables`,
-`cacheutils`, `categories`, `miscutils`, `ssrf`, `tokens`, `xmlatom`, and `budget`. All root `src/*.rs`
+`cacheutils`, `categories`, `miscutils`, `ssrf`, `tokens`, `xmlatom`, and `budget`. All `rust/python-bindings/src/*.rs`
 modules are thin binding, logging, or class-shape adapters. `rust/core/tests/no_pyo3.rs` enforces
 ADR-012. Source-level M9/M15 tests now read the core fetch path. The wheel rebuild and full Python
 suite pass 11391 passed / 36 skipped. Framework-level `/skill:rust-guidelines` checks were run at

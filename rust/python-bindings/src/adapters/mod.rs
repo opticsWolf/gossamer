@@ -28,12 +28,9 @@ mod legal;
 mod misc;
 mod patents;
 mod scholar;
-#[cfg(test)]
-mod tests;
 
 pub use finance::*;
 pub use legal::*;
 pub use misc::*;
 pub use patents::*;
 pub use scholar::*;
-
