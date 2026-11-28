@@ -34,11 +34,6 @@ jobs:
             artifact: gossamer-browser-macos-arm64
             binary: target/release/gossamer-browser
             package: gossamer-browser-macos-arm64
-          - os: macos-15-intel
-            name: macOS x86_64
-            artifact: gossamer-browser-macos-x86_64
-            binary: target/release/gossamer-browser
-            package: gossamer-browser-macos-x86_64
 
     steps:
       - uses: actions/checkout@v4

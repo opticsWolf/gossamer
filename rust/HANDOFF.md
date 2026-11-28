@@ -198,8 +198,8 @@ steps that only the user can perform.
   `example.org` still triggers the upstream V8 native abort, but only inside
   the sidecar process.
 - GitHub Actions workflow `.github/workflows/browser-sidecar.yml` builds Linux
-  and Windows x86_64 artifacts on `dev_rustify`, manual dispatch, and
-  `browser-sidecar-v*` tags. Tag builds publish release assets.
+  x86_64, Windows x86_64, and macOS arm64 artifacts on `dev_rustify`, manual
+  dispatch, and `browser-sidecar-v*` tags. Tag builds publish release assets.
 - Security caveat unchanged: subresource requests are not SSRF-intercepted, so
   automatic escalation remains default-off (ADR-019/020).
 

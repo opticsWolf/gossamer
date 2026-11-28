@@ -20,8 +20,8 @@ build and lets each platform ship a prebuilt renderer.
 - LLVM/libclang (`LIBCLANG_PATH`) for bindgen
 - CMake, a C/C++ toolchain
 - Linux: `libfreetype-dev` and `libfontconfig-dev` at link time
-- macOS: `brew install nasm llvm cmake ninja pkg-config freetype fontconfig`,
-  then set `LIBCLANG_PATH=$(brew --prefix llvm)/lib`
+- macOS arm64: `brew install nasm llvm cmake ninja pkg-config freetype
+  fontconfig`, then set `LIBCLANG_PATH=$(brew --prefix llvm)/lib`
 
 ```bash
 cd rust/browser-sidecar
@@ -32,12 +32,12 @@ The crate is deliberately **not** a member of the main `rust/` workspace: its
 native dependency tree is large and would make the normal workspace gates
 require the browser toolchain. It has its own `Cargo.lock`.
 
-GitHub Actions builds Linux x86_64, Windows x86_64, macOS arm64, and macOS
-x86_64 in `.github/workflows/browser-sidecar.yml`. The workflow runs on
-`dev_rustify` pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag
-builds attach the binaries to a GitHub release. Artifacts from branch builds
-are retained for 30 days under names such as
-`gossamer-browser-macos-arm64` and `gossamer-browser-linux-x86_64`.
+GitHub Actions builds Linux x86_64, Windows x86_64, and macOS arm64 in
+`.github/workflows/browser-sidecar.yml`. The workflow runs on `dev_rustify`
+pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag builds attach
+the binaries to a GitHub release. Artifacts from branch builds are retained for
+30 days under names such as `gossamer-browser-macos-arm64` and
+`gossamer-browser-linux-x86_64`.
 
 ## Protocol
 
