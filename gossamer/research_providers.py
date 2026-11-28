@@ -59,7 +59,6 @@ from gossamer.search_providers import (
     RateLimit,
     RateState,
     ResourceAdapter,
-    _service_provider_request_plan,
     retry,
     retry_after_seconds,
 )
@@ -3891,7 +3890,9 @@ def _service_research_order(providers, preferred=None):
     return matched + [name for name in names if name.lower() != canonical]
 # >>> rust-anything: research-service-rs is on. `rust-anything disable ../rust/research-service-rs` removes this block.
 def _rust_anything_research_service_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_SERVICE") == "original":
         return
@@ -3923,7 +3924,6 @@ def _service_json_fallback(record_id):
         probe = json.dumps(record_id, allow_nan=False)
     except (TypeError, ValueError):
         probe = None
-    fallback = None if isinstance(record_id, tuple) else probe
     rendered, value = _service_json_fallback_decision(rid, probe, isinstance(record_id, tuple))
     return rendered, value
 
@@ -3932,7 +3932,9 @@ def _service_json_fallback_decision(rid, probe, is_tuple):
     return [rid, None if is_tuple else probe]
 # >>> rust-anything: research-kernels-rs is on. `rust-anything disable ../rust/research-kernels-rs` removes this block.
 def _rust_anything_research_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_KERNELS") == "original":
         return

@@ -814,7 +814,9 @@ class StructuredOxideParser:
 
 # >>> rust-anything: documents-rs is on. `rust-anything disable ../rust/documents-rs` removes this block.
 def _rust_anything_documents_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_DOCUMENTS") == "original":
         return

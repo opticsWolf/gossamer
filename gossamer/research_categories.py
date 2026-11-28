@@ -718,7 +718,9 @@ def _service_unknown_provider_message(provider):
 
 # >>> rust-anything: research-service-rs is on. `rust-anything disable ../rust/research-service-rs` removes this block.
 def _rust_anything_research_service_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_SERVICE") == "original":
         return

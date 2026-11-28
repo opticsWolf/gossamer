@@ -337,7 +337,9 @@ def _service_citation_input(value):
 
 # >>> rust-anything: citation-dispatch-rs is on. `rust-anything disable ../rust/citation-dispatch-rs` removes this block.
 def _rust_anything_citation_dispatch_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CITATION_DISPATCH") == "original":
         return

@@ -82,6 +82,9 @@ jobs:
 
   rust-app:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
     steps:
       - uses: actions/checkout@v4
 
@@ -102,27 +105,29 @@ jobs:
             ${{ runner.os }}-rust-app-
 
       - name: Check formatting
-        run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
+        run: cargo fmt --manifest-path Cargo.toml --all -- --check
 
       - name: Build release app
-        run: cargo build --manifest-path rust/app/Cargo.toml --release
+        run: cargo build --manifest-path app/Cargo.toml --release
 
       - name: Test pure core and app binaries
         run: |
-          cargo test --manifest-path rust/Cargo.toml -p gossamer-web
-          cargo test --manifest-path rust/Cargo.toml -p gossamer --bins
+          cargo test --manifest-path Cargo.toml -p gossamer-web
+          cargo test --manifest-path Cargo.toml -p gossamer --bins
 
       - name: Clippy workspace
-        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path Cargo.toml --workspace --all-targets -- -D warnings
 
       - name: Check binding formatting
-        run: cargo fmt --manifest-path rust/python-bindings/Cargo.toml -- --check
+        working-directory: rust/python-bindings
+        run: cargo fmt -- --check
 
       - name: Clippy Python binding
-        run: cargo clippy --manifest-path rust/python-bindings/Cargo.toml --all-targets -- -D warnings
+        working-directory: rust/python-bindings
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Smoke-test release binary
-        run: rust/app/target/release/gossamer --help >/dev/null
+        run: app/target/release/gossamer --help >/dev/null
 
   supply-chain:
     runs-on: ubuntu-latest

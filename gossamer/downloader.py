@@ -687,7 +687,9 @@ def _service_finalize_candidates(source, candidates, attempts, full_results=None
 
 # >>> rust-anything: downloader-rs is on. `rust-anything disable ../rust/downloader-rs` removes this block.
 def _rust_anything_downloader_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_DOWNLOADER") == "original":
         return

@@ -162,7 +162,9 @@ def _service_probe_liveness(url, timeout, method):
 
 # >>> rust-anything: liveness-rs is on. `rust-anything disable ../rust/liveness-rs` removes this block.
 def _rust_anything_liveness_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_LIVENESS") == "original":
         return

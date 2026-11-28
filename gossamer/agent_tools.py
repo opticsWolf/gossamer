@@ -1353,7 +1353,9 @@ def _service_tool_envelope(name, arguments, result):
     return {"tool": name, "arguments": arguments, "result": result}
 # >>> rust-anything: orchestration-rs is on. `rust-anything disable ../rust/orchestration-rs` removes this block.
 def _rust_anything_orchestration_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_ORCHESTRATION") == "original":
         return
@@ -1396,7 +1398,9 @@ def _service_tool_arguments(name, arguments):
     return None
 # >>> rust-anything: tool-bodies-rs is on. `rust-anything disable ../rust/tool-bodies-rs` removes this block.
 def _rust_anything_tool_bodies_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_TOOL_BODIES") == "original":
         return
@@ -1465,7 +1469,9 @@ def _service_batch_plan(urls, cached_keys, visited_keys, strategy):
     return {"pending": pending, "cached": cached, "strategy": strategy}
 # >>> rust-anything: caller-kernels-rs is on. `rust-anything disable ../rust/caller-kernels-rs` removes this block.
 def _rust_anything_caller_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CALLER_KERNELS") == "original":
         return
@@ -1520,7 +1526,9 @@ def _service_check_sources_plan(mode, urls, type_name=None):
     }
 # >>> rust-anything: tool-check-rs is on. `rust-anything disable ../rust/tool-check-rs` removes this block.
 def _rust_anything_tool_check_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_TOOL_CHECK") == "original":
         return
@@ -1559,7 +1567,9 @@ def _service_research_plan(topic, depth, max_results, max_pages):
     return {"topic": topic, "depth": depth, "plan_results": plan_results}
 # >>> rust-anything: research-plan-rs is on. `rust-anything disable ../rust/research-plan-rs` removes this block.
 def _rust_anything_research_plan_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_PLAN") == "original":
         return

@@ -874,7 +874,9 @@ def _service_crawl_score(label, query_terms, page_terms, idf, base_terms, corpus
 
 # >>> rust-anything: crawl-kernels-rs is on. `rust-anything disable ../rust/crawl-kernels-rs` removes this block.
 def _rust_anything_crawl_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CRAWL_KERNELS") == "original":
         return

@@ -86,7 +86,9 @@ def getenv_bool(new: str, default: bool, legacy=None) -> bool:
     return str(raw).strip().lower() in ("1", "true", "yes", "on")
 # >>> rust-anything: config-rs is on. `rust-anything disable ../rust/config-rs` removes this block.
 def _rust_anything_config_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CONFIG") == "original":
         return

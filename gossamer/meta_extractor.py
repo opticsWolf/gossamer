@@ -193,7 +193,9 @@ def _service_merge_into_document_metadata(html_meta, base_metadata):
 
 # >>> rust-anything: meta-merge-rs is on. `rust-anything disable ../rust/meta-merge-rs` removes this block.
 def _rust_anything_meta_merge_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_META_MERGE") == "original":
         return

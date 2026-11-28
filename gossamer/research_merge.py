@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Iterable
 from urllib.parse import unquote
 
 from gossamer.open_access import normalize_doi
@@ -137,7 +136,9 @@ def _service_merge_scholarly_records(provider_records):
     return ordered
 # >>> rust-anything: research-merge-rs is on. `rust-anything disable ../rust/research-merge-rs` removes this block.
 def _rust_anything_research_merge_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_MERGE") == "original":
         return

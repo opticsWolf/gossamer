@@ -283,9 +283,43 @@ def _service_detect_ext_from_magic(data):
         return "webp"
     return None
 
+def _service_store_url_decision(url, content_type, data, max_bytes, seen_filenames):
+    if not str(url).startswith(("http://", "https://", "ftp://")):
+        return None
+    try:
+        validate_public_url(url)
+    except SsrfBlockedError:
+        return None
+    if not data or len(data) > max_bytes:
+        return None
+    detected = _detect_ext_from_content_type(content_type) or _detect_ext_from_magic(data)
+    if not detected:
+        return None
+    ext = _IMAGE_EXTS.get("." + str(detected).lower())
+    if ext is None:
+        return None
+    digest = hashlib.sha256(data).hexdigest()[:12]
+    base = url.rstrip("/").rsplit("/", 1)[-1]
+    stem = base.rsplit(".", 1)[0] if "." in base else base
+    stem = stem or "image"
+    candidate = _safe_name(stem, ext)
+    index = 1
+    while candidate in seen_filenames:
+        candidate = f"{stem}-{index}-{digest}.{ext}"
+        index += 1
+    return {"filename": candidate, "digest": digest}
+
+
+def _service_write_resource_bytes(files_dir, filename, data):
+    directory = Path(files_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / filename).write_bytes(data)
+
 # >>> rust-anything: resource-store-rs is on. `rust-anything disable ../rust/resource-store-rs` removes this block.
 def _rust_anything_resource_store_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESOURCE_STORE") == "original":
         return

@@ -183,9 +183,165 @@ def _service_normalize_doi(value):
         raise ValueError("expected a DOI such as 10.1234/example")
     return doi.lower()
 
+def _service_locate_result(
+    doi,
+    records,
+    openalex_error,
+    fallback_candidates,
+    fallback_work,
+    unpaywall_error,
+    unpaywall_enabled,
+    include_unpaywall_error,
+    invalid_record_message,
+):
+    """Pure fallback for the Rust locator envelope (wheel without oracle shims)."""
+    sources = ["openalex", "unpaywall"] if unpaywall_enabled else ["openalex"]
+
+    def fallback_hit(provider_errors=None):
+        out = {
+            "doi": doi,
+            "provider": "unpaywall",
+            "sources": ["openalex", "unpaywall"],
+            "status": "open_access",
+            "work": fallback_work,
+            "candidates": fallback_candidates,
+        }
+        if provider_errors is not None:
+            out["provider_errors"] = provider_errors
+        return out
+
+    if openalex_error is not None:
+        if fallback_candidates:
+            message = (
+                openalex_error.get("message", "")
+                if isinstance(openalex_error, dict)
+                else ""
+            )
+            return fallback_hit([{"provider": "openalex", "message": message}])
+        record = {
+            "code": (
+                openalex_error.get("code", "provider_error")
+                if isinstance(openalex_error, dict)
+                else "provider_error"
+            ),
+            "message": (
+                openalex_error.get("message", "")
+                if isinstance(openalex_error, dict)
+                else ""
+            ),
+        }
+        if include_unpaywall_error and unpaywall_error is not None:
+            record["unpaywall"] = unpaywall_error
+        return {
+            "doi": doi,
+            "provider": "openalex",
+            "sources": sources,
+            "status": "error",
+            "error": record,
+            "candidates": [],
+        }
+
+    record = records[0] if records else None
+    if record is None:
+        if fallback_candidates:
+            return fallback_hit()
+        return {
+            "doi": doi,
+            "provider": "openalex",
+            "sources": sources,
+            "status": "not_found",
+            "candidates": [],
+        }
+
+    try:
+        raw = json.loads(record.get("raw") or "{}")
+        if not isinstance(raw, dict):
+            raise ValueError("provider raw record must be an object")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {
+            "doi": doi,
+            "provider": "openalex",
+            "status": "error",
+            "error": {
+                "code": "invalid_provider_record",
+                "message": invalid_record_message,
+            },
+            "candidates": [],
+        }
+
+    open_access = raw.get("open_access") or {}
+    work_is_oa = bool(open_access.get("is_oa"))
+    best = raw.get("best_oa_location")
+    locations = raw.get("locations") or []
+    ordered = []
+    if isinstance(best, dict):
+        ordered.append((best, True))
+    if isinstance(locations, list):
+        ordered.extend((item, False) for item in locations)
+    candidates = []
+    seen = set()
+    for location, is_best in ordered:
+        candidate = _oa_candidate(location, is_best=is_best, work_is_oa=work_is_oa)
+        if candidate is None:
+            continue
+        url = candidate.get("url") or ""
+        if url in seen:
+            continue
+        seen.add(url)
+        candidates.append(candidate)
+
+    def work(extra=None):
+        source = extra if isinstance(extra, dict) else {}
+        return {
+            "id": record.get("id"),
+            "title": record.get("title") or source.get("title"),
+            "url": record.get("url"),
+            "published": record.get("published") or source.get("published"),
+            "is_oa": work_is_oa or extra is not None,
+            "oa_status": open_access.get("oa_status") or source.get("oa_status"),
+        }
+
+    if candidates:
+        return {
+            "doi": doi,
+            "provider": "openalex",
+            "sources": ["openalex"],
+            "status": "open_access",
+            "work": work(),
+            "candidates": candidates,
+        }
+    if fallback_candidates:
+        merged = list(candidates)
+        urls = set(seen)
+        for item in fallback_candidates:
+            url = item.get("url") or "" if isinstance(item, dict) else ""
+            if url not in urls:
+                urls.add(url)
+                merged.append(item)
+        return {
+            "doi": doi,
+            "provider": "unpaywall",
+            "sources": ["openalex", "unpaywall"],
+            "status": "open_access",
+            "work": work(fallback_work),
+            "candidates": merged,
+        }
+    status = "open_access_no_location" if work_is_oa else "closed_access"
+    return {
+        "doi": doi,
+        "provider": "openalex",
+        "sources": sources,
+        "status": status,
+        "work": work(),
+        "candidates": [],
+    }
+
+
 # >>> rust-anything: open-access-rs is on. `rust-anything disable ../rust/open-access-rs` removes this block.
 def _rust_anything_open_access_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_OPEN_ACCESS") == "original":
         return

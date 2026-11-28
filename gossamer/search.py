@@ -299,7 +299,6 @@ class SearchService:
         query lowercased + whitespace collapsed, plus the result count, the
         canonical provider selection, and the merge mode.
         """
-        normalized_query = " ".join((query or "").lower().split())
         provider_part = resolve_provider_name(provider) if provider else "default"
         provider_part = provider_part or "default"
         return _service_search_cache_key(
@@ -500,7 +499,9 @@ def _service_merged_results(provider_results, max_results):
     }
 # >>> rust-anything: search-service-rs is on. `rust-anything disable ../rust/search-service-rs` removes this block.
 def _rust_anything_search_service_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_SEARCH_SERVICE") == "original":
         return
@@ -531,7 +532,6 @@ def _service_web_search_route(search_only):
 
 
 def _service_search_cache_key(query, max_results, provider, merge):
-    import hashlib
     normalized = " ".join((query or "").lower().split())
     canonical = resolve_provider_name(provider) if provider else "default"
     canonical = canonical or "default"
@@ -539,7 +539,9 @@ def _service_search_cache_key(query, max_results, provider, merge):
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 # >>> rust-anything: caller-kernels-rs is on. `rust-anything disable ../rust/caller-kernels-rs` removes this block.
 def _rust_anything_caller_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CALLER_KERNELS") == "original":
         return
@@ -573,7 +575,9 @@ def _service_provider_indices(provider_name, names):
     return out
 # >>> rust-anything: research-kernels-rs is on. `rust-anything disable ../rust/research-kernels-rs` removes this block.
 def _rust_anything_research_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_RESEARCH_KERNELS") == "original":
         return

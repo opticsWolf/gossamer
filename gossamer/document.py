@@ -1670,7 +1670,9 @@ def _service_payload_skeleton(markdown, url, metadata, max_links=20):
     }
 # >>> rust-anything: orchestration-rs is on. `rust-anything disable ../rust/orchestration-rs` removes this block.
 def _rust_anything_orchestration_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_ORCHESTRATION") == "original":
         return
@@ -1702,7 +1704,9 @@ def _service_doc_extract_validation(tables_as, include_images, structured, store
     return None
 # >>> rust-anything: caller-kernels-rs is on. `rust-anything disable ../rust/caller-kernels-rs` removes this block.
 def _rust_anything_caller_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CALLER_KERNELS") == "original":
         return
@@ -1732,7 +1736,9 @@ def _service_sanitize_filename(name, fallback):
 
 # >>> rust-anything: documents-rs is on. `rust-anything disable ../rust/documents-rs` removes this block.
 def _rust_anything_documents_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_DOCUMENTS") == "original":
         return

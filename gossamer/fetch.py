@@ -1541,7 +1541,9 @@ def _service_format_follow_ups(anchored_links) -> list:
     return build_follow_up_candidates(anchored_links)
 # >>> rust-anything: fetch-service-rs is on. `rust-anything disable ../rust/fetch-service-rs` removes this block.
 def _rust_anything_fetch_service_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_FETCH_SERVICE") == "original":
         return
@@ -1622,6 +1624,8 @@ def _service_dispatch_decision(
         markdown = static_result[0] if isinstance(static_result, (tuple, list)) else ""
         if _service_looks_like_text(markdown):
             return {"kind": "result", "value": static_result}
+    if browser_result is not None:
+        return {"kind": "result", "value": browser_result}
     if not browser_available:
         raise RuntimeError(
             f"Fetch failed for {url} and browser_oxide is not installed"

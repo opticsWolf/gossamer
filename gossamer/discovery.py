@@ -166,7 +166,6 @@ class ResourceDiscovery:
         except Exception:
             return sitemaps, found, truncated
 
-        import xml.etree.ElementTree as ET
 
         queue = [first]
         hops = {first: 0}
@@ -243,7 +242,9 @@ def _service_find_feed_links(html, base_url):
     return feeds
 # >>> rust-anything: discovery-rs is on. `rust-anything disable ../rust/discovery-rs` removes this block.
 def _rust_anything_discovery_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_DISCOVERY") == "original":
         return

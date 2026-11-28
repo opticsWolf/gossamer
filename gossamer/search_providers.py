@@ -8,13 +8,12 @@ runtime.
 """
 
 import importlib.util
-import json
 import logging
 import random
 import time
 from email.utils import parsedate_to_datetime
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import wraps
 from typing import Any, Dict, List, Literal, Mapping, Optional, Union
@@ -979,7 +978,9 @@ def _service_quota_message(name, used, quota, window):
 def _service_politeness_wait(last_search, now, delay, jitter, jitter_value):
     if delay <= 0:
         return 0.0
-    gap = delay + max(0.0, min(jitter, jitter_value))
+    # Mirrors the Rust kernel: the caller already drew jitter_value from
+    # [0, jitter], so clamp only against zero here.
+    gap = delay + max(0.0, jitter_value)
     return max(0.0, gap - (now - last_search))
 
 
@@ -1056,7 +1057,9 @@ def _service_provider_request_plan(url, params, headers, policy, context):
 
 # >>> rust-anything: adapter-base-rs is on. `rust-anything disable ../rust/adapter-base-rs` removes this block.
 def _rust_anything_adapter_base_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_ADAPTER_BASE") == "original":
         return
@@ -1079,6 +1082,22 @@ del _rust_anything_adapter_base_rs
 
 
 def _service_normalize_rate_limit(delay, fetch_delay, jitter):
+    if isinstance(delay, dict):
+        # Caller passes vars(RateLimit) so the Rust kernel and this fallback
+        # accept the same shape; explicit overrides still win.
+        return {
+            "search_interval": delay.get("search_interval", 1.0),
+            "fetch_interval": (
+                float(fetch_delay)
+                if fetch_delay is not None
+                else delay.get("fetch_interval", 0.5)
+            ),
+            "jitter": (
+                float(jitter) if jitter is not None else delay.get("jitter", 0.0)
+            ),
+            "quota": delay.get("quota"),
+            "quota_window": delay.get("quota_window", "day"),
+        }
     if isinstance(delay, RateLimit):
         return {
             "search_interval": delay.search_interval,
@@ -1104,7 +1123,9 @@ def _service_normalize_rate_limit(delay, fetch_delay, jitter):
     }
 # >>> rust-anything: caller-kernels-rs is on. `rust-anything disable ../rust/caller-kernels-rs` removes this block.
 def _rust_anything_caller_kernels_rs():
-    import importlib, os, sys
+    import importlib
+    import os
+    import sys
     mode = os.environ.get("RUST_ANYTHING_MODE")
     if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_CALLER_KERNELS") == "original":
         return
