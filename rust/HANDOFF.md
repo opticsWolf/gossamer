@@ -102,9 +102,11 @@ retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_
   [verify-bundled-assets-rs](verify-bundled-assets-rs), [text-links-rs](text-links-rs)
 - Shared errors: [port-error](port-error) — `ErrorKind` / `PortError`
 - Pure core: [core](core) — crates.io name `gossamer-web`, internal lib `gossamer`, no PyO3
-- Python wheel binding: [python-bindings](python-bindings) — the only `_core` crate, marshaling only
+- Python wheel binding: [python-bindings](python-bindings) — the only `_core` crate, marshaling only.
+  The wheel works without the generated `rust/*-rs` oracle shims; pure fallbacks cover the
+  shim-only service seams.
 - Front door: [app](app) — glue in `src/units/`
-- App cases: [app-cases](app-cases) — 75 deterministic CLI/script replay cases
+- App cases: [app-cases](app-cases) — 77 deterministic CLI/script replay cases
 - Fixtures: [fixtures](fixtures) — locks and wheel/sdist artifacts used by record/replay
 - Research: [skills-unit-risks.md](research/skills-unit-risks.md),
   [scripts-unit-risks.md](research/scripts-unit-risks.md),
