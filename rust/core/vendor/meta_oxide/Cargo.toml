@@ -28,5 +28,5 @@ thiserror = "1.0"
 
 
 [build-dependencies]
-cbindgen = "0.26"
+cbindgen = "0.29"
 

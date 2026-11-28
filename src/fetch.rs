@@ -104,7 +104,7 @@ impl Log for PyLogLogger {
         };
         let message = format!("{}", record.args());
         let target = record.target().to_string();
-        let _ = pyo3::Python::with_gil(|py| {
+        let _ = pyo3::Python::attach(|py| {
             let logging = py.import("logging").ok()?;
             let logger = logging.call_method1("getLogger", (target.as_str(),)).ok()?;
             logger.call_method1("log", (level, message.as_str())).ok();
