@@ -120,8 +120,15 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
       } catch (_) {}
     };
 
-    patchMarkup(Element.prototype, "innerHTML");
-    patchMarkup(Element.prototype, "outerHTML");
+    for (const proto of [
+      Element.prototype,
+      typeof HTMLElement !== "undefined" ? HTMLElement.prototype : null,
+      typeof SVGElement !== "undefined" ? SVGElement.prototype : null
+    ]) {
+      if (!proto) continue;
+      patchMarkup(proto, "innerHTML");
+      patchMarkup(proto, "outerHTML");
+    }
     if (typeof ShadowRoot !== "undefined") {
       patchMarkup(ShadowRoot.prototype, "innerHTML");
     }
