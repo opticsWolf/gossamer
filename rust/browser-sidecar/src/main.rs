@@ -85,26 +85,14 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
       return insertBefore.call(this, node, child);
     };
     const createElement = Document.prototype.createElement;
-    Document.prototype.createElement = function (name, options) {
-      const tag = String(name).toLowerCase();
-      if (tag === "iframe" || tag === "frame") {
-        throw new Error("iframes are disabled by gossamer browser policy");
-      }
-      return createElement.call(this, name, options);
-    };
 
-    const guardMarkup = (value, where) => {
-      if (/<\s*(iframe|frame)(?=[\s>\/])/i.test(String(value))) {
-        throw new Error(`iframes are disabled by gossamer browser policy (${where})`);
-      }
-    };
-    const guardNodes = (nodes) => {
-      for (const node of nodes) {
-        if (isFrame(node)) {
-          throw new Error("iframes are disabled by gossamer browser policy");
-        }
-      }
-    };
+    const guardMarkup = (value) =>
+      /<\s*(iframe|frame)(?=[\s>\/])/i.test(String(value));
+    const guardNodes = (nodes) => nodes.filter((node) => !isFrame(node));
+
+    // Do not throw from DOM sinks: browser_oxide can retry a script that
+    // throws inside a DOM setter until its V8 deadline. Silently dropping the
+    // frame insertion is fail-closed and keeps unrelated page code running.
     const patchMarkup = (proto, name) => {
       try {
         const desc = Object.getOwnPropertyDescriptor(proto, name);
@@ -114,7 +102,7 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
           enumerable: desc.enumerable,
           get: desc.get,
           set(value) {
-            guardMarkup(value, name);
+            if (guardMarkup(value)) return;
             return desc.set.call(this, value);
           }
         });
@@ -125,8 +113,9 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
         const original = proto[name];
         if (typeof original !== "function") return;
         proto[name] = function (...args) {
-          check(args);
-          return original.apply(this, args);
+          const replacement = check(args);
+          if (replacement === false) return undefined;
+          return original.apply(this, replacement || args);
         };
       } catch (_) {}
     };
@@ -137,31 +126,39 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
       patchMarkup(ShadowRoot.prototype, "innerHTML");
     }
 
+    Document.prototype.createElement = function (name, options) {
+      const tag = String(name).toLowerCase();
+      if (tag === "iframe" || tag === "frame") {
+        return createElement.call(this, "div");
+      }
+      return createElement.call(this, name, options);
+    };
     wrap(Document.prototype, "createElementNS", (args) => {
       const tag = String(args[1]).toLowerCase();
       if (tag === "iframe" || tag === "frame") {
-        throw new Error("iframes are disabled by gossamer browser policy");
+        return [args[0], "div", args[2]];
       }
     });
     wrap(Document.prototype, "write", (args) => {
-      for (const value of args) guardMarkup(value, "document.write");
+      return args.some((value) => guardMarkup(value)) ? false : undefined;
     });
     wrap(Document.prototype, "writeln", (args) => {
-      for (const value of args) guardMarkup(value, "document.writeln");
+      return args.some((value) => guardMarkup(value)) ? false : undefined;
     });
     wrap(Element.prototype, "insertAdjacentHTML", (args) => {
-      guardMarkup(args[1], "insertAdjacentHTML");
+      return guardMarkup(args[1]) ? false : undefined;
     });
     wrap(Element.prototype, "insertAdjacentElement", (args) => {
-      guardNodes([args[1]]);
+      return isFrame(args[1]) ? false : undefined;
     });
-    wrap(Node.prototype, "replaceChild", (args) => {
-      guardNodes([args[0]]);
-    });
+    const replaceChild = Node.prototype.replaceChild;
+    Node.prototype.replaceChild = function (newChild, oldChild) {
+      if (isFrame(newChild)) return oldChild;
+      return replaceChild.call(this, newChild, oldChild);
+    };
     for (const proto of [
       Element.prototype,
       Document.prototype,
-      DocumentFragment.prototype,
       typeof DocumentFragment !== "undefined" ? DocumentFragment.prototype : null,
       typeof ShadowRoot !== "undefined" ? ShadowRoot.prototype : null
     ]) {
@@ -175,15 +172,10 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
     wrap(Element.prototype, "replaceWith", (args) => guardNodes(args));
     if (typeof Range !== "undefined") {
       wrap(Range.prototype, "createContextualFragment", (args) => {
-        guardMarkup(args[0], "createContextualFragment");
+        return guardMarkup(args[0]) ? [""] : undefined;
       });
       wrap(Range.prototype, "insertNode", (args) => {
-        guardNodes([args[0]]);
-      });
-    }
-    if (typeof DOMParser !== "undefined") {
-      wrap(DOMParser.prototype, "parseFromString", (args) => {
-        guardMarkup(args[0], "DOMParser.parseFromString");
+        return isFrame(args[0]) ? false : undefined;
       });
     }
 
