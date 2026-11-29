@@ -88,3 +88,7 @@ the project). If trusted publishing is unavailable, the workflow falls back to
 The wheel installs a `gossamer-browser` console script wrapping the bundled
 native executable. The Rust CLI looks for that name on `PATH` or next to the
 running executable.
+
+Tag pushes are what trigger the release workflow; an existing tag does not
+re-run it. Bump the sidecar version and push a fresh `browser-sidecar-v*`
+tag after changing the workflow or packaging.

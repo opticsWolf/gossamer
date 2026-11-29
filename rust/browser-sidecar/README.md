@@ -129,3 +129,7 @@ requests made by the page are not intercepted**. Do not enable automatic
 browser escalation for untrusted URLs until SSRF-safe request interception
 exists. The sidecar does not solve CAPTCHAs, click consent UI, use real browser
 profiles, or run headful.
+
+Tag pushes are what trigger the release workflow; an existing tag does not
+re-run it. Bump the sidecar version and push a fresh `browser-sidecar-v*`
+tag after changing the workflow or packaging.
