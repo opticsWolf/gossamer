@@ -80,13 +80,28 @@ fn existing_path(path: &Path) -> Option<PathBuf> {
 }
 
 fn find_in_path() -> Option<PathBuf> {
-    let names = executable_names();
     let paths = std::env::var_os("PATH")?;
     for dir in std::env::split_paths(&paths) {
-        for name in &names {
+        for name in executable_names() {
             if let Some(found) = existing_path(&dir.join(name)) {
                 return Some(found);
             }
+        }
+    }
+    None
+}
+
+fn find_named_in_path(name: &str) -> Option<PathBuf> {
+    let paths = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&paths) {
+        if let Some(found) = existing_path(&dir.join(name)) {
+            return Some(found);
+        }
+        #[cfg(windows)]
+        if !name.to_ascii_lowercase().ends_with(".exe")
+            && let Some(found) = existing_path(&dir.join(format!("{name}.exe")))
+        {
+            return Some(found);
         }
     }
     None
@@ -106,7 +121,7 @@ pub fn sidecar_path() -> Option<PathBuf> {
                 return Some(path);
             }
             if path.components().count() == 1 {
-                return Some(path);
+                return find_named_in_path(value.trim());
             }
             return None;
         }
@@ -235,20 +250,33 @@ fn ensure_sidecar_version(payload: &Value) -> Result<(), SidecarError> {
     Ok(())
 }
 
-/// Render `url` through the sidecar and return the resulting page.
+/// Render `url` through the sidecar with the default iteration budget.
 ///
 /// # Errors
 ///
 /// Returns [`SidecarError`] with `missing = true` when no sidecar is found,
 /// or a render/crash/timeout message otherwise.
 pub fn render(url: &str) -> Result<RenderedPage, SidecarError> {
+    render_with_max_iterations(url, 5)
+}
+
+/// Render `url` through the sidecar with an explicit iteration budget.
+///
+/// # Errors
+///
+/// Returns [`SidecarError`] with `missing = true` when no sidecar is found,
+/// or a render/crash/timeout message otherwise.
+pub fn render_with_max_iterations(
+    url: &str,
+    max_iterations: u32,
+) -> Result<RenderedPage, SidecarError> {
     let Some(binary) = sidecar_path() else {
         return Err(SidecarError::missing());
     };
     let request = serde_json::json!({
         "url": url,
         "profile": configured_profile(),
-        "max_iterations": 5,
+        "max_iterations": max_iterations,
     });
     let mut command = Command::new(&binary);
     #[cfg(windows)]

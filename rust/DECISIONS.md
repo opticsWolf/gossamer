@@ -454,3 +454,34 @@ Consequences:
 - Unsupported platforms (macOS Intel, Linux arm64) do not get a silent
   browser dependency; they keep the static path. WebSocket and SSE remain
   disabled per ADR-024 until upstream proxy-aware transports exist.
+
+## ADR-026: Rust owns the search-provider transports
+
+- Date: 2026-11-29.
+- The Rust CLI and MCP now implement the same five search providers as the
+  Python API: DuckDuckGo, Google Custom Search, Bing Web Search, Exa, and the
+  browser-backed DuckDuckGo HTML engine. The earlier DDG-only registry is
+  removed.
+- Provider transports live in `gossamer::providers::search`. They reuse the
+  existing deterministic `providers::base` retry/quota/politeness kernels and
+  `service::search` failover/merge/cache-key kernels. Python provider classes
+  remain the behavioral oracle and the supported Python API; they are not
+  deleted or rewritten.
+- Registration order and availability match Python
+  `get_default_providers()`: DDG always; Google only with both
+  `GOOGLE_API_KEY` and `GOOGLE_CX`; Bing with `BING_API_KEY`; Exa with
+  `EXA_API_KEY`; browser only when the `gossamer-browser` sidecar is
+  discoverable. Keys resolve through environment, explicit `--keystore`, the
+  configured/default keystore, and inline `gossamer.json` `"keys"`.
+- `search_merge` is read from `GOSSAMER_SEARCH_MERGE`/the config file and uses
+  the existing cross-provider merge kernel. Result caching is process-local
+  and keyed by the existing `search_cache_key` kernel; the MCP server keeps one
+  engine alive for `web_search(search_only=true)` so repeated calls hit the
+  cache and share rate/quota state.
+- The browser provider calls `browser_sidecar::render_with_max_iterations`
+  with the same eight-iteration budget as Python and therefore inherits the
+  ADR-024 egress policy and ADR-025 version handshake.
+- Unknown-provider envelopes, recognized-but-unregistered fallback notes,
+  provider-failure warnings, all-providers-failed errors, and result ordering
+  remain part of the compatibility contract. Live result sets are
+  network-dependent and are not replay-pinned.

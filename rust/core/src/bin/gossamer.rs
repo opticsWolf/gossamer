@@ -47,8 +47,6 @@ macro_rules! pyeprintln {
     };
 }
 
-#[path = "../frontend/browser_sidecar.rs"]
-mod browser_sidecar;
 #[path = "../frontend/units/mod.rs"]
 mod units;
 

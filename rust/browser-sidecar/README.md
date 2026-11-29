@@ -154,10 +154,6 @@ copy, remove the quarantine attribute (`xattr -d com.apple.quarantine
 gossamer-browser`) or build it locally.
 
 `gossamer-browser-install` supports `--version`, `--dest`, `--force`, and
-`--dry-run`; it defaults to `~/.local/bin` (or `%LOCALAPPDATA%\gossamerin`
-on Windows). Set `GOSSAMER_BROWSER_INSTALL_DIR` to change that default.
-
-`gossamer-browser-install` supports `--version`, `--dest`, `--force`, and
 `--dry-run`; it defaults to `~/.local/bin` (or `%LOCALAPPDATA%/gossamer/bin`
 on Windows). Set `GOSSAMER_BROWSER_INSTALL_DIR` to change that default.
 

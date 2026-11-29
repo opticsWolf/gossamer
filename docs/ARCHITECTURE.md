@@ -113,7 +113,7 @@ delegating to collaborator objects, all returning JSON strings.
 | Open access | `open_access.py` | DOI normalization and OpenAlex OA PDF/landing-page candidate resolution (plus opt-in Unpaywall v2 when `GOSSAMER_UNPAYWALL_EMAIL` is set, OpenAlex-first with provenance); no automatic download |
 | JATS helpers | `jats.py` | pure DOI/resolver helpers for the JATS-first route (EuropePMC/PMC-OA/PLOS parsing, tarball picking, byte conversion via the `_core` JATS kernel); all network stays in `document.py` plumbing |
 | Discovery | `discovery.py` | feed declarations + bounded `/sitemap.xml` probe |
-| Search engines | `search_providers.py` | `SearchProvider` ABC + DDG/Google/Bing/Exa + optional `BrowserOxideSearchProvider` (`provider="browser"`, added when the `gossamer-browser` sidecar is installed; DDG HTML parsing lives here — the one engine kept Python) |
+| Search engines | `search_providers.py` + `rust/core/src/providers/search` | Python API: `SearchProvider` ABC + DDG/Google/Bing/Exa + optional `BrowserOxideSearchProvider`. The Rust CLI/MCP owns the same five transports, key resolution, registration, retry/quota, failover/merge, and process-local result cache (ADR-026); Python remains the oracle/API. |
 | Domain adapters | `research_providers.py` | 40 scholarly/legal/patent/financial/geo adapters on one politeness/quota contract; URL/params/keys/rate/retry in Python, row-building in Rust |
 | Routing | `research_categories.py` | keyword classifier (Euro terms folded in, no separate category) + provider factories |
 | Scholarly merge | `research_merge.py` | explicit DOI/arXiv-ID dedupe with canonical record, conflicts, and per-provider source records |

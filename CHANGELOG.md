@@ -30,6 +30,15 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 - **Sidecar 0.2.3:** protocol/version handshake and `--version`; the SSRF
   policy and DOM-sink guards from 0.2.2 are unchanged. WebSocket/SSE remain
   disabled until the upstream engine can route them through the proxy.
+- **Rust search-provider parity:** the Rust CLI/MCP now implements
+  DuckDuckGo, Google Custom Search, Bing Web Search, Exa, and the
+  browser-backed DuckDuckGo HTML engine. Keys resolve from the environment,
+  `--keystore`, the configured/default keystore, and inline `gossamer.json`
+  keys. Registration order, aliases, retry/quota politeness, failover/merge,
+  `GOSSAMER_SEARCH_MERGE`, fallback notes, and the process-local result cache
+  match the Python API. `search` and `research` no longer fall back to
+  DuckDuckGo when another provider is configured; MCP `web_search` shares one
+  engine across calls for `search_only=true`.
 
 ## [browser-sidecar 0.2.2] — SSRF-safe browser egress (2026-11-29)
 

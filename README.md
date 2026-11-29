@@ -35,7 +35,7 @@ executables and the in-process `gossamer._core` PyO3 extension. Details:
 ## Features
 
 - **Zero API Keys**: DuckDuckGo plus 20+ keyless domain adapters (OpenAlex, Eurostat, Bundesbank, HUDOC, …)
-- **Multi-Provider Search**: Google, Bing, Exa alongside DuckDuckGo with failover or merged results, plus an optional hardened `gossamer-browser` stealth engine (`provider="browser"`)
+- **Multi-Provider Search**: Google, Bing, Exa alongside DuckDuckGo with failover or merged results in the Rust CLI/MCP and Python API, plus an optional hardened `gossamer-browser` stealth engine (`provider="browser"`)
 - **Domain Providers**: `research_by_category` classifies queries (incl. German/EU terms like *Leitzins*, *BVerfG*, *HICP*) into scholarly / legal / patent / financial / geo — keyless-first
 - **Patent Providers**: EPO OPS, KIPRIS, PatentsView, Lens (all key-gated, fail fast with the exact variable name; Lens aggregates WO/EP/DE/CN/US, trial is non-commercial/academic) + keyless Google Patents number lookup
 - **Documents**: PDF/DOCX/XLSX/PPTX plus legacy DOC/XLS/PPT/XLSB (office-oxide ≥ 0.1.16) plus TXT/MD/CSV/JSON/XML/feeds; tables render as markdown by default; `store=True, include_images=True` saves PDF figures; scholarly extraction prefers publisher JATS XML (EuropePMC, then PLOS, via the in-house `_core` JATS kernel, fused math + `\tag{}` displays) when the source is DOI-resolvable (`prefer_jats`, default on)

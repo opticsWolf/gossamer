@@ -95,7 +95,7 @@ The PyO3 bindings ship in `v0.12.0`; they are not scheduled for removal in this 
 ## Files that matter now
 
 - Plan/claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–023 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding; ADR-022: one publishable `gossamer-web` crate; ADR-023: CLI/MCP binaries inside the wheel)
+- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–026 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding; ADR-022: one publishable `gossamer-web` crate; ADR-023: CLI/MCP binaries inside the wheel; ADR-026: Rust search-provider transports)
 - Workspace: [Cargo.toml](Cargo.toml) and [.cargo/config.toml](.cargo/config.toml)
 - Measured state: [PORT_MAP.md](PORT_MAP.md)
 - Oracle-only units: [text-links-rs](text-links-rs) and the development shims; not package dependencies
@@ -256,8 +256,15 @@ Unit 3 of the post-lift port is done: `gossamer::service::fetch` owns the
 deterministic FetchService kernels and `rust/fetch-service-rs` is enabled
 (25/25 cases, gate passed, 0.62x bench, suite 11412/36 skipped). Transport and
 batch orchestration remain Python; browser rendering now goes through the
-standalone sidecar. Next unit is `service::search` + `providers` per
-`rust/PORT.md`.
+standalone sidecar.
+
+There is no scheduled post-lift port unit. The old `service::search` +
+`providers` checkpoint is complete: Rust now owns all five search-provider
+transports (DuckDuckGo, Google, Bing, Exa, browser sidecar) in
+`gossamer::providers::search`, plus key resolution, registration order,
+merge/failover, and the process-local result cache. The Rust CLI and MCP use
+the same registry; Python provider classes remain the supported oracle and
+API (ADR-026). No provider HTTP transport remains Python-only.
 
 Unit 2 of the post-lift port is done: `gossamer::documents` owns the payload
 helpers and `rust/documents-rs` is enabled (10/10 cases, gate passed, 0.39x

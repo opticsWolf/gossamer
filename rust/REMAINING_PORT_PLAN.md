@@ -46,15 +46,15 @@ annotation:gossamer/cli.py::main:1
 
 | Callers | Entity | Current Rust position |
 | ---: | --- | --- |
-| 99 | `gossamer/search_providers.py::ResourceAdapter.search` | Policy kernels only; live dispatch still Python |
+| 99 | `gossamer/search_providers.py::ResourceAdapter.search` | Live dispatch ported to Rust CLI/MCP; Python API remains the oracle |
 | 89 | `gossamer/agent_tools.py::WebResearcherToolbox.inspect_html_page` | Static CLI envelope only; transport/cache/browser path still Python |
 | 86 | `gossamer/agent_tools.py::WebResearcherToolbox.extract_document` | Local text/XML/errors/store in CLI; binary/paged execution still Python |
-| 83 | `gossamer/search_providers.py::ResourceAdapter._enforce_delay` | Deterministic gate ported; clock/sleep/state still Python |
-| 48 | `gossamer/search_providers.py::ResourceAdapter._init_rate_limit` | Rate-state parsing/planning ported; object mutation still Python |
+| 83 | `gossamer/search_providers.py::ResourceAdapter._enforce_delay` | Deterministic gate and live provider state implemented in Rust |
+| 48 | `gossamer/search_providers.py::ResourceAdapter._init_rate_limit` | Per-provider rate policies implemented in Rust; Python API remains the oracle |
 | 37 | `gossamer/agent_tools.py::WebResearcherToolbox.batch_inspect_pages` | Static batch envelope only; side effects still Python |
-| 29 | `gossamer/agent_tools.py::WebResearcherToolbox.search_web` | DuckDuckGo CLI path only |
+| 29 | `gossamer/agent_tools.py::WebResearcherToolbox.search_web` | Rust CLI/MCP registry supports all providers + cache |
 | 19 | `gossamer/agent_tools.py::WebResearcherToolbox.inspect_html_structured` | Not wired in Rust CLI |
-| 19 | `gossamer/agent_tools.py::WebResearcherToolbox.research` | DuckDuckGo/general envelope only; provider fan-out still Python |
+| 19 | `gossamer/agent_tools.py::WebResearcherToolbox.research` | Rust CLI uses the same provider registry; page fan-out remains CLI-side |
 | 17 | `gossamer/agent_tools.py::WebResearcherToolbox.discover_resources` | CLI body owns HTML/sitemap/feed fetch; toolbox path still Python |
 | 13 | `gossamer/agent_tools.py::WebResearcherToolbox.check_sources` | CLI body owns status/content probes |
 
@@ -133,10 +133,10 @@ Source scan of `rust/core/src/frontend/units/*.rs` found these real contract gap
 | `crawl` | `--search-prior` |
 | `download` | `--resume`, `--try-mirrors` |
 | `cite` | `--enrich`, `--from-pdf` |
-| `research` | any provider other than DuckDuckGo |
+| `research` | scholarly category providers outside the Rust taxonomy/kernel set |
 | `extract` | full JATS route |
 | `batch` | browser strategy (`--use-smart browser`) |
-| `search` | page-fetch half of `web_search` (non-`--search-only`) |
+| `search` | none known |
 
 Most other `return unsupported()` calls are malformed-argument guards; they are
 acceptable only if they match Python argparse errors. Any supported documented
@@ -153,9 +153,9 @@ flag that still returns the generic unsupported message is a port gap.
 | CLI `locate-pdf` | OpenAlex live lookup | full OpenAccessLocator flow |
 | CLI `download` | Bounded HTTP, validation, errors | mirrors, resume, streaming/multi-candidate loop |
 | CLI `extract` | local text/XML/RSS, PDF/Office, URL errors + SSRF/logging, local/URL store, links, tables-as CSV/JSON, paged PDF/Excel, full JATS route | — |
-| CLI `research` | taxonomy + DuckDuckGo category results | provider fan-out |
+| CLI `research` | taxonomy + scope providers; web search uses the full registry | scholarly category provider fan-out |
 | CLI `crawl` | bounded link graph, seeds, search prior, thesaurus expansion, runtime cache/visited/robots state, live BM25 corpus and document ranking | default-off browser backend |
-| CLI `search` | DuckDuckGo HTML, provider aliases, fallback notes | page-fetch half of `web_search` |
+| CLI `search` | all five providers, keys, failover/merge, aliases, fallback notes, cache | none known |
 | CLI `inspect` | static fetch + markdown/links/metadata, structured mode, dispatch failures, paging/query selection, runtime cache/visited/robots/throttle, optional sidecar browser strategies | transport retries |
 | CLI `batch` | static batch envelope, documented options, dedupe, 500-link cap, metadata parity, runtime cache/visited/robots/throttle, optional sidecar browser strategies | — |
 | CLI `cache` | prune/clear/reset | none known |
@@ -346,6 +346,11 @@ ProviderFailure {
   providers.
 - Auth/key injection, rate-state mutation, and failover are either Rust-owned
   or explicitly documented as the next slice.
+
+**Follow-on status:** U1 is complete, including the live Google/Bing/Exa/
+browser transports, key resolution, registration, and cache (ADR-026). Python
+provider classes remain the supported oracle/API; no provider transport is
+still Python-only.
 
 **Risks**
 

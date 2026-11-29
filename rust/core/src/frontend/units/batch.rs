@@ -211,7 +211,7 @@ fn build_entry(
         thread::sleep(Duration::from_secs_f64(sleep));
     }
     let browser_page = if matches!(strategy, "browser-only" | "browser-first") {
-        match crate::browser_sidecar::render(url) {
+        match gossamer::browser_sidecar::render(url) {
             Ok(page) => Some(page),
             Err(error) => {
                 if strategy == "browser-only" {

@@ -3,65 +3,28 @@
 use std::process::{Command, ExitCode};
 
 use gossamer::cli_args::Parsed;
-use gossamer::discovery::fetch_text;
 use gossamer::jsonfmt::{py_dumps_pretty, py_dumps_pretty_utf8};
-use gossamer::search::{duckduckgo_results, duckduckgo_search_url, unknown_provider_error};
+use gossamer::providers::search::SearchEngine;
 use gossamer::service::research::research_plan;
-use gossamer::service::search::{failover_results, fallback_note};
 use gossamer::urls::normalize_url;
 use serde_json::{Value, json};
-
-const AVAILABLE: [&str; 1] = ["duckduckgo"];
 
 fn pretty(value: &Value) -> String {
     py_dumps_pretty(value)
 }
 
-fn failover(results: Vec<Value>) -> (Vec<Value>, usize) {
-    let payload = failover_results(&json!([["duckduckgo", results]]), results.len());
-    let dropped = payload
-        .get("dropped_dupes")
-        .and_then(Value::as_u64)
-        .unwrap_or(0) as usize;
-    let results = payload
-        .get("results")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    (results, dropped)
-}
-
-/// Run the DuckDuckGo provider and return `(results, fallback_note)` or an
-/// error payload when no provider answered.
+/// Run the configured provider registry and return
+/// `(results, fallback_note, dropped_dupes)` or an error payload when no
+/// provider answered.
 fn provider_search(
     query: &str,
     max_results: usize,
     provider: Option<&str>,
+    parsed: &Parsed,
 ) -> Result<(Vec<Value>, Option<Value>, usize), Value> {
-    if let Some(name) = provider
-        && let Some(payload) = unknown_provider_error(name, &AVAILABLE)
-    {
-        return Err(payload);
-    }
-    if query.trim().is_empty() {
-        pyeprintln!("DuckDuckGo search failed: query is mandatory.");
-        pyeprintln!(
-            "Provider DuckDuckGoProvider failed for '{query}': query is mandatory. — trying next"
-        );
-        return Err(json!({"error": "All search providers failed for: "}));
-    }
-    let url = duckduckgo_search_url(query);
-    let html = match fetch_text(&url, 20.0) {
-        Ok((html, _)) => html,
-        Err(error) => {
-            pyeprintln!("DuckDuckGo search failed: {error}");
-            pyeprintln!("Provider DuckDuckGoProvider failed for '{query}': {error} — trying next");
-            return Err(json!({"error": format!("All search providers failed for: {query}")}));
-        }
-    };
-    let (results, dropped) = failover(duckduckgo_results(&html, max_results));
-    let note = fallback_note(provider, &json!(AVAILABLE));
-    Ok((results, note, dropped))
+    let mut engine = SearchEngine::from_parsed(parsed);
+    let success = engine.search(query, max_results, provider)?;
+    Ok((success.results, success.fallback, success.dropped_dupes))
 }
 
 fn finish_search(results: Vec<Value>, note: Option<Value>, parsed: &Parsed) -> String {
@@ -171,7 +134,7 @@ fn research(
         .unwrap_or(max_results) as usize;
 
     let (results, provider_fallback, dropped_dupes) =
-        match provider_search(&topic, plan_results, provider) {
+        match provider_search(&topic, plan_results, provider, parsed) {
             Ok((results, note, dropped)) => (results, note, dropped),
             Err(_) => (Vec::new(), None, 0),
         };
@@ -316,11 +279,8 @@ pub fn run(parsed: &Parsed) -> ExitCode {
             parsed,
         );
     }
-    let max_results = match max_results {
-        0 => usize::MAX,
-        value => value.max(0) as usize,
-    };
-    match provider_search(&query, max_results, provider.as_deref()) {
+    let max_results = max_results.max(0) as usize;
+    match provider_search(&query, max_results, provider.as_deref(), parsed) {
         Ok((results, note, _)) => pyprintln!("{}", finish_search(results, note, parsed)),
         Err(payload) => {
             pyprintln!("{}", pretty(&payload));

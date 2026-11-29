@@ -6,6 +6,7 @@
 
 use std::io::{self, BufRead, Write};
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 
 #[cfg(windows)]
 const MCP_NEWLINE: &str = "\r\n";
@@ -20,6 +21,7 @@ use gossamer::mcp_transport::{
     response, tool_call_result,
 };
 use gossamer::openaccess::normalize_doi;
+use gossamer::providers::search::{SearchEngine, SearchSuccess};
 use gossamer::ssrf::check_url;
 use gossamer::urls::normalize_url;
 use serde_json::{Value, json};
@@ -38,6 +40,30 @@ const KNOWN_TOOLS: [&str; 12] = [
     "export_citations",
     "check_sources",
 ];
+
+fn persistent_search() -> &'static Mutex<SearchEngine> {
+    static ENGINE: OnceLock<Mutex<SearchEngine>> = OnceLock::new();
+    ENGINE.get_or_init(|| {
+        let argv = [
+            "search".to_string(),
+            "query".to_string(),
+            "--search-only".to_string(),
+        ];
+        let parsed = match gossamer::cli_args::parse(&argv) {
+            gossamer::cli_args::Outcome::Run(parsed) => parsed,
+            _ => panic!("synthetic search arguments must parse"),
+        };
+        Mutex::new(SearchEngine::from_parsed(&parsed))
+    })
+}
+
+fn finish_search(success: SearchSuccess) -> String {
+    let value = match success.fallback {
+        Some(fallback) => json!({"results": success.results, "provider_fallback": fallback}),
+        None => Value::Array(success.results),
+    };
+    pretty(&value)
+}
 
 fn pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string())
@@ -159,8 +185,29 @@ fn dispatch_tool(name: &str, arguments: &Value) -> (String, bool) {
         }
         "web_search" => {
             let query = string_arg(&merged, "query");
+            if merged
+                .get("search_only")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                let max_results = merged
+                    .get("max_results")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(5)
+                    .max(0) as usize;
+                let provider = merged
+                    .get("provider")
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.is_empty());
+                let mut engine = persistent_search()
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner());
+                return match engine.search(&query, max_results, provider) {
+                    Ok(success) => (finish_search(success), false),
+                    Err(error) => (pretty(&error), false),
+                };
+            }
             let mut args = vec!["search".to_string(), query];
-            flag(&merged, "search_only", "--search-only", &mut args);
             option(&merged, "max_results", "--max-results", &mut args);
             option(&merged, "depth", "--depth", &mut args);
             option(&merged, "max_tokens", "--max-tokens", &mut args);

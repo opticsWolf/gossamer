@@ -159,6 +159,66 @@ jobs:
           python -m pip install auditwheel patchelf
           auditwheel repair --plat "$PLATFORM_TAG" -w wheelhouse rust/browser-sidecar/dist-wheel/*.whl
 
+      - name: Smoke install sidecar wheel
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob
+          import json
+          import os
+          import pathlib
+          import shutil
+          import subprocess
+          import sys
+          import tomllib
+          import venv
+
+          version = tomllib.load(open("rust/browser-sidecar/Cargo.toml", "rb"))["package"]["version"]
+          candidates = []
+          for pattern in ("dist/*.whl", "wheelhouse/*.whl", "rust/browser-sidecar/dist-wheel/*.whl"):
+              candidates.extend(glob.glob(pattern))
+          wheels = [path for path in candidates if "gossamer_browser" in pathlib.Path(path).name]
+          if not wheels:
+              raise SystemExit("no sidecar wheel found for smoke install")
+          root = pathlib.Path(".sidecar-smoke")
+          shutil.rmtree(root, ignore_errors=True)
+          venv.EnvBuilder(with_pip=True).create(root)
+          bindir = root / ("Scripts" if os.name == "nt" else "bin")
+          python = bindir / ("python.exe" if os.name == "nt" else "python")
+          exe = bindir / ("gossamer-browser.exe" if os.name == "nt" else "gossamer-browser")
+          subprocess.run([str(python), "-m", "pip", "install", "--no-index", wheels[0]], check=True)
+          reported = subprocess.check_output([str(exe), "--version"], text=True).strip()
+          if reported != version:
+              raise SystemExit(f"wheel --version {reported!r} != {version!r}")
+
+          blocked = subprocess.run(
+              [str(exe)],
+              input=json.dumps({"url": "http://127.0.0.1:80/", "max_iterations": 1}),
+              text=True,
+              capture_output=True,
+              timeout=60,
+          )
+          payload = json.loads(blocked.stdout.strip().splitlines()[-1])
+          if blocked.returncode != 1 or payload.get("ok") is not False:
+              raise SystemExit(f"loopback request was not rejected: {blocked.stdout}")
+          if payload.get("sidecar_version") != version:
+              raise SystemExit(f"missing sidecar_version in {payload}")
+          if "proxy CONNECT denied" not in payload.get("error", ""):
+              raise SystemExit(f"missing proxy denial: {payload}")
+
+          rendered = subprocess.run(
+              [str(exe)],
+              input=json.dumps({"url": "https://example.com/", "max_iterations": 2}),
+              text=True,
+              capture_output=True,
+              timeout=120,
+          )
+          public = json.loads(rendered.stdout.strip().splitlines()[-1])
+          if rendered.returncode != 0 or public.get("ok") is not True:
+              raise SystemExit(f"public render failed: {rendered.stdout} {rendered.stderr}")
+          print(f"sidecar wheel smoke OK: {version}")
+          PY
+
       - name: Stage sidecar
         working-directory: rust/browser-sidecar
         shell: bash

@@ -195,8 +195,10 @@ the claims. Check them against each other at every checkpoint.
   `gossamer::service::fetch` and enabled `rust/fetch-service-rs`: 25/25
   recorded cases, gate passed, bench 0.62x. Network dispatch, browser
   escalation and `batch_inspect_pages_impl` remain in Python.
-- Next unit: `service::search` + `providers`, with config and payload schema
-  now stable.
+- `service::search` + `providers`: complete. Rust owns the deterministic
+  failover/merge/provider-order kernels and the live DuckDuckGo, Google,
+  Bing, Exa, and browser-sidecar transports (ADR-026). Python provider
+  classes remain the supported oracle/API.
 
 ## Research prerequisites
 

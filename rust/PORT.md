@@ -39,7 +39,7 @@ If this file and those disagree, this file wins for *decisions*; the ADRs win fo
 | 1 | `config` | `config.py`, `settings.py`, `runtime_config.py` | ~1,280 | Highest fan-in; no network; currently duplicated ad hoc in `units/cache.rs` and `units/inspect.rs` |
 | 2 | `documents` schema | `models.py`, `structured_parser.py` | ~1,230 | Payload schema shared by every CLI command and MCP tool |
 | 3 | `service::fetch` | `FetchService` in `fetch.py` | ~1,450 | Hot path, largest blast radius, owns retries/cache/robots/budget |
-| 4 | `service::search` + `providers` | `search.py`, `search_providers.py` | ~1,360 | 11 provider classes, throttling, key resolution |
+| 4 | `service::search` + `providers` | `search.py`, `search_providers.py` | ~1,360 | complete: deterministic kernels plus live DuckDuckGo/Google/Bing/Exa/browser transports, key resolution, registration, failover/merge, and cache (ADR-026) |
 | 5 | `providers` (research) | `research_providers.py`, `research_categories.py` | ~4,560 | Largest surface; last |
 | 6 | `documents` extraction | `document.py`, `resource_store.py`, `open_access.py`, `citations.py` | ~2,750 | Depends on 1–3 |
 | 7 | `MCP` tool bodies | `agent_tools.py`, `mcp_server.py` | ~1,620 | Needs 2–6 in place |

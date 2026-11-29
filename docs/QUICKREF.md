@@ -51,7 +51,7 @@ without `--force`.
 - **patent** → `epo` 🔑, `kipris` 🔑, `patentsview` 🔑, `lens` 🔑, `google-patents` (keyless number lookup; others fail fast without keys; `lens` aggregates WO/EP/DE/CN/US, trial is non-commercial/academic)
 - **financial** → `yahoo`, `frankfurter`, `eurostat`, `bundesbank`, `bis`, `coingecko`, `alphavantage` 🔑
 - **geo** → `open-meteo`, `overpass`
-- **general** → `duckduckgo` (Google/Bing/Exa 🔑 opt-in via `search_providers=`; `browser` = stealth DDG HTML engine, needs the `[browser]` extra)
+- **general** → `duckduckgo` (Rust CLI/MCP and Python API both auto-register Google/Bing/Exa when their keys are set; `browser` = stealth DDG HTML engine, needs the `[browser]` extra)
 
 Keyed failures name the exact variable (`GOSSAMER_EPO_KEY`) — surface it, don't retry.
 
