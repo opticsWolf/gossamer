@@ -118,6 +118,22 @@ jobs:
           cat /tmp/gossamer-browser-smoke.json || true
           grep -q '"ok":false' /tmp/gossamer-browser-smoke.json
 
+      - name: Smoke check SSRF policy
+        working-directory: rust/browser-sidecar
+        env:
+          CARGO_TARGET_DIR: target
+        shell: bash
+        run: |
+          set +e
+          echo '{"url":"http://127.0.0.1:80/","max_iterations":1}' | "${{ matrix.binary }}" > /tmp/gossamer-browser-ssrf.json 2> /tmp/gossamer-browser-ssrf.err
+          code=$?
+          set -e
+          echo "SSRF smoke exit=$code"
+          cat /tmp/gossamer-browser-ssrf.json || true
+          test "$code" -eq 1
+          grep -q '"ok":false' /tmp/gossamer-browser-ssrf.json
+          grep -q 'proxy CONNECT denied' /tmp/gossamer-browser-ssrf.json
+
       - name: Sign sidecar (macOS)
         if: runner.os == 'macOS'
         working-directory: rust/browser-sidecar
