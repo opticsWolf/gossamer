@@ -25,7 +25,7 @@ jobs:
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
             package: gossamer-browser-x86_64-unknown-linux-gnu
-            platform-tag: linux_x86_64
+            platform-tag: manylinux_2_35_x86_64
           - os: windows-latest
             name: Windows x86_64
             artifact: gossamer-browser-windows-x86_64
@@ -123,6 +123,15 @@ jobs:
             --binary "rust/browser-sidecar/${{ matrix.binary }}" \
             --platform-tag "${{ matrix.platform-tag }}" \
             --out-dir rust/browser-sidecar/dist-wheel
+
+      - name: Auditwheel repair (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PLATFORM_TAG: ${{ matrix.platform-tag }}
+        run: |
+          python -m pip install auditwheel patchelf
+          auditwheel repair --plat "$PLATFORM_TAG" -w wheelhouse rust/browser-sidecar/dist-wheel/*.whl
 
       - name: Stage sidecar
         working-directory: rust/browser-sidecar

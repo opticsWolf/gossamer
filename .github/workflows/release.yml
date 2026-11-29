@@ -456,7 +456,9 @@ jobs:
         env:
           PLATFORM_TAG: ${{ matrix.platform-tag }}
         run: |
-          python -m pip install auditwheel
+          # Ubuntu 22.04 ships patchelf 0.14.3; auditwheel 6.x requires
+          # >= 0.14.5, so install the newer binary from PyPI.
+          python -m pip install auditwheel patchelf
           auditwheel repair --plat "$PLATFORM_TAG" -w wheelhouse dist/*.whl
           if compgen -G "wheelhouse/*.whl" > /dev/null; then
             rm -rf dist
