@@ -7,6 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org)
 [![PyPI](https://img.shields.io/pypi/v/gossamer-web.svg)](https://pypi.org/project/gossamer-web/)
 [![Rust](https://img.shields.io/badge/Rust-1.97%2B-orange)](https://rustup.rs)
+[![crates.io](https://img.shields.io/crates/v/gossamer-web.svg)](https://crates.io/crates/gossamer-web)
 [![License](https://img.shields.io/badge/License-MIT%2FApache--2.0-green)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-11493%20passing%2C%2036%20skipped-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-gossamer-blue)](https://opticswolf.github.io/gossamer/)
