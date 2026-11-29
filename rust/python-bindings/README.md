@@ -21,5 +21,6 @@ The maturin manifest is `rust/python-bindings/Cargo.toml`, configured in the
 repository-root `pyproject.toml`.
 
 The generated `rust/*-rs` crates are **not** part of this package. They are
-development-only oracle shims used by the Python parity suite while the Python
-modules are being retired; they are not packaged in the wheel.
+development-only oracle shims used by the Python parity suite; they are not
+packaged in the wheel. The PyO3 bindings themselves are a supported shipping
+surface for `import gossamer`.

@@ -40,7 +40,7 @@ without `--force`.
 
 ## Cache behavior
 
-`inspect`/`extract` responses carry `cache_hit: true` on cache reads; paging re-reads the cached full text. `search` results are cached per query for the TTL. `check`, `download`, `locate-pdf`, and `cite` are never cached. `cache prune` keeps valid entries, `clear` wipes caches plus visited URLs, `reset` forgets visited URLs only. No PATH shim is shipped; run the CLI from the project venv.
+`inspect`/`extract` responses carry `cache_hit: true` on cache reads; paging re-reads the cached full text. `search` results are cached per query for the TTL. `check`, `download`, `locate-pdf`, and `cite` are never cached. `cache prune` keeps valid entries, `clear` wipes caches plus visited URLs, `reset` forgets visited URLs only. `pip install gossamer-web` installs the `gossamer` and `gossamer-mcp` commands; source checkouts can use `bin/gossamer` or set `GOSSAMER_RUST_BIN`.
 
 ## Providers (keyless unless 🔑)
 
@@ -74,6 +74,8 @@ Env `GOSSAMER_*` beats file; `STITCH_*` legacy honored.
 ## Build & test
 
 ```bash
+pip install gossamer-web                              # released CLI + MCP + _core
+# or, in a source checkout:
 pip install -r requirements.txt
 maturin develop --release
 pytest -q -n auto --ignore=tests/test_live_smoke.py   # hermetic default
@@ -91,6 +93,7 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 - Browser renders are child-process isolated by default: a native
   `browser_oxide` abort/hang becomes `BrowserRenderError`: `browser-first`
   falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_ISOLATION=0` is debug-only (in-process rendering can kill the host). `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).
+- `GOSSAMER_RUST_BIN` overrides binary discovery when testing a custom CLI/MCP build. The release wheel bundles both binaries under `gossamer/_bin/`.
 - `~/.gossamer/` absent is normal (created only by `keystore --init`).
 - OpenAlex is keyless for casual use; optional `GOSSAMER_OPENALEX_KEY` raises the daily budget. `GOSSAMER_OPENALEX_EMAIL` adds an operator-supplied `mailto` contact; no placeholder is sent. OpenAlex 429s are two documented kinds: per-second (wait a moment) or daily budget (`not_enough_credits` — wait for the reset; the typed error carries `X-RateLimit-Reset` seconds).
 - Semantic Scholar is opt-in and keyless-capable; its shared pool can 429. Configure `GOSSAMER_SEMANTICSCHOLAR_API_KEY` for an individual one-request-per-second allowance.

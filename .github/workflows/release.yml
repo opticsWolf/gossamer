@@ -39,10 +39,11 @@ jobs:
             v*)
               TAG="${REF#v}"
               CARGO=$(grep '^version' rust/python-bindings/Cargo.toml | head -1 | cut -d'"' -f2)
+              CORE=$(grep '^version' rust/core/Cargo.toml | head -1 | cut -d'"' -f2)
               PYPROJ=$(grep '^version' pyproject.toml | head -1 | cut -d'"' -f2)
-              echo "tag=$TAG cargo=$CARGO pyproject=$PYPROJ"
-              [ "$TAG" = "$CARGO" ] && [ "$TAG" = "$PYPROJ" ] || {
-                echo "::error::tag v$TAG != rust/python-bindings/Cargo.toml ($CARGO) / pyproject.toml ($PYPROJ)"
+              echo "tag=$TAG cargo=$CARGO core=$CORE pyproject=$PYPROJ"
+              [ "$TAG" = "$CARGO" ] && [ "$TAG" = "$CORE" ] && [ "$TAG" = "$PYPROJ" ] || {
+                echo "::error::tag v$TAG != rust/python-bindings/Cargo.toml ($CARGO) / rust/core/Cargo.toml ($CORE) / pyproject.toml ($PYPROJ)"
                 exit 1
               }
               echo "kind=gossamer" >> "$GITHUB_OUTPUT"
@@ -73,6 +74,44 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # The wheel carries the standalone CLI/MCP binaries as well as the
+      # PyO3 extension. Build them before maturin copies gossamer/_bin into
+      # the wheel; the Cargo target dir is rust/app/target (see rust/.cargo).
+      # Linux binaries are built inside the manylinux container (see
+      # before-script-linux below) so the wheel's CLI does not require a
+      # newer glibc than its manylinux tag.
+      - name: Build and stage Rust CLI binaries
+        if: runner.os != 'Linux'
+        shell: bash
+        working-directory: rust
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          set -euo pipefail
+          rm -rf ../gossamer/_bin/*
+          mkdir -p ../gossamer/_bin
+          cargo build --release --locked -p gossamer-web \
+            --bin gossamer --bin gossamer-mcp
+          TARGET_DIR="app/target/release"
+          for bin in gossamer gossamer-mcp; do
+            if [ -f "$TARGET_DIR/$bin.exe" ]; then
+              cp "$TARGET_DIR/$bin.exe" "../gossamer/_bin/"
+            elif [ -f "$TARGET_DIR/$bin" ]; then
+              cp "$TARGET_DIR/$bin" "../gossamer/_bin/"
+            else
+              echo "ERROR: expected $TARGET_DIR/$bin not found" >&2
+              exit 1
+            fi
+          done
+          if [ "${RUNNER_OS:-}" = "macOS" ]; then
+            codesign --force --sign - ../gossamer/_bin/gossamer \
+              ../gossamer/_bin/gossamer-mcp
+          fi
+          ls -la ../gossamer/_bin/
+
       # manylinux: auditwheel-repaired portable Linux wheels — plain
       # `maturin build` emits linux_x86_64 wheels that PyPI REJECTS.
       # (macOS/Windows need no equivalent; the flag is Linux-only.)
@@ -83,6 +122,15 @@ jobs:
           command: build
           args: --release --out dist
           manylinux: auto
+          before-script-linux: |
+            set -euo pipefail
+            cd rust
+            rm -rf ../gossamer/_bin/*
+            mkdir -p ../gossamer/_bin
+            cargo build --release --locked -p gossamer-web \
+              --bin gossamer --bin gossamer-mcp
+            cp app/target/release/gossamer ../gossamer/_bin/
+            cp app/target/release/gossamer-mcp ../gossamer/_bin/
 
       - name: Build wheel (macOS / Windows)
         if: runner.os != 'Linux'
@@ -94,6 +142,72 @@ jobs:
       # Release gate: the bundled agent skill must survive packaging.
       - name: Verify bundled assets in wheel
         run: python scripts/verify_bundled_assets.py dist
+
+      # Install into a clean venv outside the checkout and exercise every
+      # surface the wheel promises: Python bindings, CLI, and MCP server.
+      - name: Clean venv acceptance (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$(mktemp -d)"
+          python -m venv "$WORK/venv"
+          "$WORK/venv/bin/pip" install --upgrade pip
+          "$WORK/venv/bin/pip" install dist/*.whl
+          cd "$WORK"
+          unset GOSSAMER_RUST_BIN
+
+          "$WORK/venv/bin/python" -c "import gossamer; print('Loaded:', gossamer.__file__)"
+          "$WORK/venv/bin/gossamer" --help > /dev/null
+          "$WORK/venv/bin/gossamer" categories > /dev/null
+
+          INIT_REQ='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"0.12.0"}}}'
+          printf '%s\n' "$INIT_REQ" | "$WORK/venv/bin/gossamer-mcp" \
+            | grep -q '"serverInfo"'
+
+          "$WORK/venv/bin/gossamer" inspect https://example.com \
+            --use-smart static --cache-dir "$WORK/cache" > /dev/null
+
+      - name: Clean venv acceptance (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Assert-Exit($what) {
+            if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
+          }
+
+          $Work = Join-Path $env:TEMP "gossamer-accept-$(Get-Random)"
+          $Venv = Join-Path $Work "venv"
+          New-Item -ItemType Directory -Path $Work | Out-Null
+          python -m venv $Venv
+          Assert-Exit "python -m venv"
+          & "$Venv\Scripts\python.exe" -m pip install --upgrade pip
+          Assert-Exit "pip upgrade"
+          $Wheel = Get-ChildItem -Path "dist\*.whl" | Select-Object -First 1
+          & "$Venv\Scripts\python.exe" -m pip install $Wheel.FullName
+          Assert-Exit "pip install wheel"
+          Set-Location $Work
+          Remove-Item Env:GOSSAMER_RUST_BIN -ErrorAction SilentlyContinue
+
+          & "$Venv\Scripts\python.exe" -c "import gossamer; print('Loaded:', gossamer.__file__)"
+          Assert-Exit "import gossamer"
+          & "$Venv\Scripts\gossamer.exe" --help | Out-Null
+          Assert-Exit "gossamer --help"
+          & "$Venv\Scripts\gossamer.exe" categories | Out-Null
+          Assert-Exit "gossamer categories"
+
+          $InitReq = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"0.12.0"}}}'
+          $McpOut = $InitReq | & "$Venv\Scripts\gossamer-mcp.exe"
+          Assert-Exit "gossamer-mcp initialize"
+          $McpText = $McpOut -join "`n"
+          if ($McpText -notmatch '"serverInfo"') {
+            throw "MCP initialize failed: $McpText"
+          }
+
+          & "$Venv\Scripts\gossamer.exe" inspect https://example.com `
+            --use-smart static --cache-dir "$Work\cache" | Out-Null
+          Assert-Exit "gossamer inspect"
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
@@ -120,8 +234,9 @@ jobs:
         run: pip install "maturin>=1.0,<2.0"
 
       # No git dependencies remain (meta_oxide is embedded), so only
-      # crates.io access is needed. sdist consumers rebuild from
-      # source, so network here is expected.
+      # crates.io access is needed. The sdist is attached to the GitHub
+      # release for source inspection; PyPI receives wheels only because an
+      # sdist cannot carry the CLI/MCP binaries.
       - name: Build sdist
         run: maturin sdist --out dist
 
@@ -165,6 +280,14 @@ jobs:
           files: dist/*
           generate_release_notes: true
 
+      # The sdist is attached to the GitHub release for source inspection,
+      # but it cannot carry the platform-specific CLI/MCP binaries. Publishing
+      # it to PyPI would install console scripts that cannot find a binary.
+      - name: Select PyPI artifacts
+        run: |
+          mkdir -p pypi-dist
+          cp dist/*.whl pypi-dist/
+
       - name: Check PyPI token
         id: token
         env:
@@ -179,11 +302,14 @@ jobs:
         id: oidc
         continue-on-error: true
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: pypi-dist
 
       - name: Publish to PyPI (API token)
         if: steps.oidc.outcome == 'failure' && steps.token.outputs.has == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
+          packages-dir: pypi-dist
           password: ${{ secrets.PYPI_API_TOKEN }}
 
       - name: Publish outcome

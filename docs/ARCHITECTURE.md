@@ -1,9 +1,13 @@
-# gossamer — architecture (v0.11.1)
+# gossamer — architecture (v0.12.0)
 
 How the system fits together, why it is split the way it is, and where
 each behavior lives. Companion: [Quick reference](./QUICKREF.md) for
 commands, [README](../README.md) for the user manual,
 [Changelog](../CHANGELOG.md) for per-version history.
+
+> **v0.12.0 cutover:** the installed `gossamer` and `gossamer-mcp` commands
+> are Rust binaries. The Python modules below remain the supported PyO3 API
+> and parity oracle; they are not the implementation behind those commands.
 
 ## 1. Principles
 
@@ -11,11 +15,10 @@ commands, [README](../README.md) for the user manual,
    `execute_tool(name, args)` are generated/driven from a single
    `TOOL_REGISTRY` (`gossamer/config.py`). A tool exists once; adding a
    fourth surface would be mechanical.
-2. **Parse in Rust, decide in Python.** Everything deterministic and
-   side-effect-free (response parsing, text shaping, scoring math,
-   safety scans) lives in `_core` (PyO3). Everything involving I/O,
-   secrets, time, or policy (HTTP, keys, rate limits, retries, cache,
-   orchestration) stays Python.
+2. **Rust owns the runtime; Python is the API seam.** The pure core owns
+   deterministic kernels *and* the production CLI/MCP orchestration. The
+   Python package remains a supported thin PyO3 API for library callers;
+   it exposes the same kernels without being on the installed CLI path.
 3. **JSON strings cross the boundary.** Rust functions take strings
    and return JSON strings. No Python objects cross into Rust and no
    Rust objects leak out. `raw` payloads are re-attached Python-side
@@ -29,25 +32,47 @@ commands, [README](../README.md) for the user manual,
 
 ## 2. Surface layer
 
-### MCP server (`gossamer/mcp_server.py`)
+### MCP server (`gossamer-mcp`, Rust)
 
-Stdio server built on the `mcp` v2 SDK. Tools are registered by
-iterating `TOOL_REGISTRY` (P8 — no hand-written per-tool functions),
-each wrapper dispatching through `execute_tool`. The wrapper annotations
-preserve registry descriptions/enums in the MCP input schema. A lazily-built
-toolbox singleton is configured from `GOSSAMER_*` env and `gossamer.json`
-via the shared `runtime_config.config_from_env` (also used by the CLI).
-Entry points: `python -m gossamer.mcp_server`, `gossamer-mcp` (plus the
-legacy `stitch-web-researcher-mcp` alias).
+The installed stdio server is the Rust binary from `rust/core/src/bin/`.
+It owns the tool registry, JSON-RPC transport, and tool dispatch; the
+schemas are the same twelve-tool contract exposed by the Python API. The
+Python `gossamer/mcp_server.py` implementation remains the compatibility
+and parity oracle: `TOOL_REGISTRY` is still the source of truth for the
+Python-side schemas. Entry points after `pip install gossamer-web`:
+`gossamer-mcp` (plus the legacy `stitch-web-researcher-mcp` alias).
 
-### CLI (`gossamer/cli.py`)
+### CLI (`gossamer`, Rust)
 
-`argparse` over subcommands 1:1 with the registry
+The installed CLI is the Rust binary from `rust/core/src/bin/`; its
+`argparse`-compatible parser and command bodies live under
+`rust/core/src/frontend/`. Subcommands mirror the registry
 (`search research categories inspect batch download locate-pdf extract check discover
-crawl cache cite skills`). Entry points: `gossamer`, `python -m
-gossamer.cli`. Prints the same JSON the MCP tools return. Toolbox options
-resolve through the same `runtime_config.config_from_env` as the MCP server;
+crawl cache cite skills`) and print the same JSON the MCP tools return.
 `--fetch-mode` overrides the baseline and `--use-smart` overrides one call.
+The Python `gossamer/cli.py` parser remains the parity oracle, and the
+source-tree `bin/gossamer` shim launches the Rust binary with
+`GOSSAMER_RUST_BIN` as an override.
+
+### Hybrid wheel layout
+
+`pip install gossamer-web` installs two native surfaces side by side:
+
+```text
+gossamer/
+├── _core*.pyd|so              PyO3 extension (`import gossamer`)
+├── _bin/gossamer[.exe]        standalone CLI
+├── _bin/gossamer-mcp[.exe]    standalone MCP server
+├── launcher.py                console-script launcher
+└── ...                        Python API / bundled skill
+```
+
+`gossamer.launcher` resolves binaries in this order: explicit
+`GOSSAMER_RUST_BIN` (file or directory), the packaged `_bin` directory, then
+a local Cargo `rust/app/target/{release,debug}` build for source checkouts.
+The release workflow builds the CLI/MCP binaries before maturin packages the
+wheel, then installs the wheel into a clean virtualenv and exercises all
+three surfaces.
 
 ### Skills (`gossamer/skills/gossamer/SKILL.md`)
 
@@ -142,13 +167,14 @@ legacy in-process path for debugging. Evidence:
 ## 4. Rust core and Python binding
 
 Production logic lives in `rust/core` (crate `gossamer-web`, lib `gossamer`).
-The only Python extension shipped in the wheel is `rust/python-bindings`
-(lib `_core`), a standalone workspace: every `#[pyfunction]` converts
-arguments, calls `gossamer::*`, and maps errors back to Python exceptions.
-No algorithm lives in the binding crate. `rust/core` is also the Rust-only
-package for the CLI and MCP binaries (`src/bin/` and `src/frontend/`); the
-former `rust/app` package is folded into it. ADR-012 enforces that
-`rust/core` has no PyO3 dependency or PyO3 types.
+The wheel has two native surfaces: the `rust/python-bindings` PyO3 extension
+(lib `_core`, a standalone workspace) and the standalone CLI/MCP executables
+built from `rust/core/src/bin/` and `rust/core/src/frontend/`. Every
+`#[pyfunction]` in the binding crate converts arguments, calls `gossamer::*`,
+and maps errors back to Python exceptions; no algorithm lives in the binding
+crate. The former `rust/app` package is folded into `rust/core`. ADR-012
+enforces that `rust/core` has no PyO3 dependency or PyO3 types, so the same
+core produces both surfaces.
 
 ### Core module map
 
@@ -447,17 +473,21 @@ wheel is PyPI-clean.
 
 ## 20. Build & release
 
-`maturin develop --release` builds `_core` in place
-(`abi3`, LTO + stripped release profile). `cargo install gossamer-web`
-installs the `gossamer` and `gossamer-mcp` binaries; `--features dev-tools`
-adds the repository harness commands. Versions move together
-(`pyproject.toml`, `rust/python-bindings/Cargo.toml` + lockfile) 0.0.1 per milestone with
-a `CHANGELOG.md` entry; every bump is committed and pushed. The
-`meta_oxide` fork is embedded at `rust/core/src/meta_oxide/` with its
-MIT/Apache-2.0 notices, so fresh cargo resolution and `cargo package` stay
-self-contained with no Python direct reference. Releases are tag-gated (`v*.*.*`, tag must equal both
-manifests): the workflow builds manylinux/macOS/Windows wheels + sdist,
-gates on the bundled skill (`scripts/verify_bundled_assets.py`), and
-publishes to PyPI (trusted publishing, token fallback). Docs rule:
+`pip install gossamer-web` installs the released wheel: `_core`, the
+`gossamer` CLI, and `gossamer-mcp`. `cargo install gossamer-web` installs
+just the Rust binaries; `--features dev-tools` adds the repository harness
+commands. `maturin develop --release` remains the source-checkout path.
+Versions move together (`pyproject.toml`, `rust/core/Cargo.toml`,
+`rust/python-bindings/Cargo.toml` + lockfiles) with a `CHANGELOG.md` entry;
+every bump is committed and pushed. The `meta_oxide` fork is embedded at
+`rust/core/src/meta_oxide/` with its MIT/Apache-2.0 notices, so fresh cargo
+resolution and `cargo package` stay self-contained with no Python direct
+reference. Releases are tag-gated (`v*.*.*`, tag must equal all three manifests):
+the workflow builds the CLI/MCP binaries, stages them in `gossamer/_bin/`,
+builds manylinux/macOS/Windows wheels + sdist, gates on the bundled skill
+(`scripts/verify_bundled_assets.py`), installs each wheel into a clean venv,
+and publishes the wheels to PyPI (trusted publishing, token fallback). The
+sdist is GitHub-release-only because it cannot carry platform binaries.
+Docs rule:
 `docs/` keeps this file, `QUICKREF.md`, and the findings/review
 records; working notes live in gitignored `planning/`.

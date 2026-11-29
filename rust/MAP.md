@@ -157,7 +157,7 @@ the claims. Check them against each other at every checkpoint.
   subcommand help, benchmark/skill argparse errors, and the mixed unsupported-artifact traceback.
 - Front-door dispatch handles every recorded case without Python: **43/43 cases passed**,
   fallback rate **0.0%** (0/43). The ADR-013 lift precondition is met.
-- Python remains installed as the reference oracle until the cutover user decides to retire it.
+- Python remains installed as the reference oracle and supported PyO3 API; the installed CLI/MCP path is Rust.
 - Next: `rust-anything app lift`, then final verification.
 
 ## Checkpoint 10 — lift (2026-11-23)
@@ -218,7 +218,7 @@ the claims. Check them against each other at every checkpoint.
 
 - Minimum supported Rust version and packaging targets beyond Windows 11 / Linux x86_64.
 - Exact crate choices for each `unknown` runtime dependency (research-derived; round 2).
-- Retire the Python reference package and PyO3 compatibility wrappers after production acceptance (user-owned; see `rust/cutover.sh`).
+- U11 wrapper retirement is not scheduled: `v0.12.0` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
 - Whether `benchmarks.py` becomes a Rust subcommand or stays a standalone binary.
 
 ## Checkpoints

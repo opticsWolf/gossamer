@@ -1,15 +1,14 @@
 # gossamer — High-Performance LLM Web Researcher
 
-> A hybrid LLM web researcher combining a **Rust parsing core** (PyO3)
-> with **Oxide extractors** for documents and a **Python orchestration
-> layer** for caching, rate limiting, budgets, tool routing, and
-> multi-provider search.
+> A Rust web researcher with a thin **PyO3 API** for Python callers. The
+> release wheel bundles the `gossamer` CLI and `gossamer-mcp` server next to
+> the `gossamer._core` extension; static fetching works without a browser.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org)
 [![PyPI](https://img.shields.io/pypi/v/gossamer-web.svg)](https://pypi.org/project/gossamer-web/)
 [![Rust](https://img.shields.io/badge/Rust-1.97%2B-orange)](https://rustup.rs)
 [![License](https://img.shields.io/badge/License-MIT%2FApache--2.0-green)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-11488%20passing%2C%2036%20skipped-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-11493%20passing%2C%2036%20skipped-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-gossamer-blue)](https://opticswolf.github.io/gossamer/)
 
 **Docs:** [Quick reference](./docs/QUICKREF.md) · [Architecture](./docs/ARCHITECTURE.md) · [Changelog](./CHANGELOG.md)
@@ -19,21 +18,16 @@
 ## Architecture
 
 ```
-LLM Agent / User
-       │  MCP (mcp_server.py) · CLI (cli.py) · skills (bundled)
-       ▼
-WebResearcherToolbox (agent_tools.py) — facade, no logic
-       │  TOOL_REGISTRY (config.py): one source of truth
-       ▼
-Collaborators (Python: HTTP, keys, rate limits, orchestration)
-fetch · search · crawl · document · discovery · 40 domain adapters
-       │  JSON strings down, JSON strings up
-       ▼
-_core (Rust): all response parsers, HTML metadata (in-core meta_oxide
-module), SSRF/robots, budgets, guard, citations, tokens, scoring
+MCP client ── gossamer-mcp (Rust) ──┐
+CLI user   ── gossamer (Rust) ──────┤
+                                    ├──► gossamer Rust core
+Python API ── import gossamer ──────┘     (fetch, search, research, crawl,
+              └─ PyO3 gossamer._core       MCP, extraction, policy, cache)
 ```
 
-Python decides, Rust parses. Details: [Architecture](./docs/ARCHITECTURE.md).
+The wheel ships one Rust core with two delivery surfaces: standalone CLI/MCP
+executables and the in-process `gossamer._core` PyO3 extension. Details:
+[Architecture](./docs/ARCHITECTURE.md).
 
 ---
 
@@ -58,18 +52,34 @@ Python decides, Rust parses. Details: [Architecture](./docs/ARCHITECTURE.md).
 
 - **Rust 1.97+** ([rustup](https://rustup.rs/)), **Python 3.10+**, **maturin**
 
-### Build & Install
+### Install
+
+```bash
+pip install gossamer-web
+
+gossamer --help          # Rust CLI
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' | gossamer-mcp
+python -c "import gossamer; print(gossamer.__version__)"
+```
+
+### Build from source
 
 ```bash
 git clone https://github.com/opticsWolf/gossamer && cd gossamer
 pip install -r requirements.txt
 maturin develop --release
-# Optional: headless-browser rendering for JS-heavy pages
+# Optional Python API browser extra for JS-heavy pages
 # (`use_smart="browser"`). Windows/macOS only — no Linux wheels exist,
 # so this stays an extra (never a hard dependency) and static fetch
 # remains the default.
 pip install -e ".[browser]"
 ```
+
+The released wheel is what bundles `gossamer` and `gossamer-mcp` in
+`gossamer/_bin/`. A source checkout can use `bin/gossamer`, or stage release
+binaries with `cargo build --release -p gossamer-web --bin gossamer --bin
+gossamer-mcp` and copy them into `gossamer/_bin/` before `maturin build`. The
+release workflow does this automatically.
 
 ### Rust binary only
 
@@ -180,10 +190,13 @@ failover order, so it only answers when the other configured engines fail
 
 Notes:
 
-- Install the optional extra with `pip install -e ".[browser]"`
+- Install the Python API's optional extra with `pip install -e ".[browser]"`
   (Windows/macOS; the upstream package has no Linux wheels). Without it,
   `auto` never renders, `browser` falls back to static, and an explicit
   global `browser` mode raises a clear missing-dependency error.
+- The Rust CLI/MCP uses the separate `gossamer-browser` sidecar when it is
+  installed and otherwise uses static fetching. That sidecar is released
+  independently; the `[browser]` extra above belongs to the Python API.
 - Browser batches are sequential and much slower than the static Rust batch.
 - A cached page is reused only when its render strategy satisfies the
   request. An explicit `browser`/`static` request bypasses an incompatible
@@ -251,20 +264,20 @@ keyless; set `GOSSAMER_HF_TOKEN` to raise the rate limit. Papers found via
 
 ## Harness Integration (pi, Codex, Claude Code)
 
-Same stdio server everywhere (`python -m gossamer.mcp_server`); keys stay
-in the keystore, never in client configs. Shallowest first: direct CLI
-(`gossamer search|research|inspect|download|locate-pdf|extract|…`, 1:1 with MCP) → MCP
-(`directTools`) → `gossamer/skills/gossamer/SKILL.md` (bundled in the wheel
-and served as the `skills://gossamer` MCP resource; `gossamer skills
-list|show|install` manages it).
+Same Rust stdio server everywhere (`gossamer-mcp`, installed by the wheel);
+keys stay in the keystore, never in client configs. Shallowest first: direct
+CLI (`gossamer search|research|inspect|download|locate-pdf|extract|…`, 1:1
+with MCP) → MCP (`directTools`) → `gossamer/skills/gossamer/SKILL.md`
+(bundled in the wheel and served as the `skills://gossamer` MCP resource;
+`gossamer skills list|show|install` manages it).
 
 **pi** (`mcp.json`, then reload):
 
 ```json
 { "mcpServers": { "gossamer": {
-  "command": "D:/User/Documents/Python/gossamer/.venv/Scripts/python.exe",
-  "args": ["-m", "gossamer.mcp_server"],
-  "env": { "GOSSAMER_CACHE_DIR": "D:/User/Documents/Python/gossamer/.gossamer_cache",
+  "command": "gossamer-mcp",
+  "args": [],
+  "env": { "GOSSAMER_CACHE_DIR": "~/.gossamer_cache",
             "GOSSAMER_LOG_LEVEL": "WARNING" },
   "directTools": true } } }
 ```
@@ -273,15 +286,14 @@ list|show|install` manages it).
 
 ```toml
 [mcp_servers.gossamer]
-command = "D:/User/Documents/Python/gossamer/.venv/Scripts/python.exe"
-args = ["-m", "gossamer.mcp_server"]
+command = "gossamer-mcp"
 startup_timeout_sec = 30
 ```
 
 **Claude Code:**
 
 ```bash
-claude mcp add gossamer -- D:/User/Documents/Python/gossamer/.venv/Scripts/python.exe -m gossamer.mcp_server
+claude mcp add gossamer -- gossamer-mcp
 ```
 
 Keep crawls modest (`max_pages ≤ 15`) — long runs outlast harness timeouts.

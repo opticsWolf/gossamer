@@ -647,19 +647,22 @@ on U1 and existing parser kernels.
 
 ### U10. Final cutover and wrapper retirement
 
-**Status:** done 2026-11-27 for the production launcher; oracle adapters retained.
+**Status:** done 2026-11-27 for the production launcher; the PyO3 API is
+retained as a supported shipping surface.
 
 - Installed `gossamer` / `gossamer-mcp` scripts and `bin/` shims launch Rust
   binaries through `gossamer.launcher`. ADR-017 records the contract.
 - ADR-018 records the decision not to add a `text-links` CLI command.
 - ADR-016 fixes the MSRV at Rust 1.97; Linux CI validates the pure app.
-- PyO3 wrappers and harness crates remain only as the replay oracle, off the
-  shipped launcher path. Removing them is tracked as U11, a post-acceptance
-  cleanup rather than a port gap.
+- PyO3 wrappers are a supported API and the parity oracle, off the shipped
+  CLI/MCP path. Harness crates remain oracle references. U11 is a future
+  decision, not a scheduled removal.
 
 ### U11. PyO3 oracle/compatibility wrapper retirement
 
-**Status:** deferred; cleanup/decision debt, not a functional port gap.
+**Status:** not scheduled. `v0.12.0` ships the PyO3 bindings as a supported
+API alongside the Rust CLI/MCP; retirement would require a future ADR and is
+not a functional port gap.
 
 **Current state:**
 

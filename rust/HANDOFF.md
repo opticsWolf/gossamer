@@ -88,9 +88,9 @@ match; the parity harness normalizes both kinds of noise). Full MCP
 compares parsed JSON while retaining the frozen fixture as the oracle.
 
 `rust-anything map --write` reports 5 of 6 whole-app units ported. The remaining unit is the
-replay shim `rust/original_entry.py`, not something to port. Python remains only as the behavioral
-oracle and thin compatibility adapters. PyO3 wrappers are intentionally retained for now; the
-retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md) U11.
+replay shim `rust/original_entry.py`, not something to port. The Python package remains a
+supported thin PyO3 API and the behavioral oracle; it is not on the installed CLI/MCP path.
+The PyO3 bindings ship in `v0.12.0`; they are not scheduled for removal in this cutover.
 
 ## Files that matter now
 
@@ -175,7 +175,8 @@ The CLI contract, document URL preparation, taxonomy, search errors, and frozen 
 the pure core. Replay is at 100% with 0% fallback; the ADR-013 lift precondition is met.
 
 `rust-anything app lift` has completed. `rust/core` owns the whole CLI with no Python fallback path;
-the original Python package remains in the tree only as the reference oracle. Filesystem/snapshot
+the Python package remains the reference oracle and the supported PyO3 API, but the installed
+CLI/MCP commands run Rust. Filesystem/snapshot
 cases and timestamp-bearing extract cases are skipped in `rust/core/tests/app_cases.rs`; keep
 `rust-anything app replay` in CI for those. `rust/cutover.sh` walks through launcher and packaging
 steps that only the user can perform.
@@ -202,6 +203,9 @@ steps that only the user can perform.
   cases.
 - `python-bindings/Cargo.lock` resolves the embedded core; the wheel is still
   built by the single binding crate (ADR-021).
+- The release wheel stages `gossamer` and `gossamer-mcp` in `gossamer/_bin/`
+  before maturin builds it. `gossamer/launcher.py` checks `GOSSAMER_RUST_BIN`,
+  then `_bin/`, then `rust/app/target/{release,debug}` for source checkouts.
 
 ## Browser sidecar (2026-11-28)
 
@@ -252,4 +256,6 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 ## Skill to load next
 
-None. Run `rust/cutover.sh` when ready to switch production traffic to the Rust binary.
+Run the release workflow after tagging `v0.12.0` and verify the installed wheel
+from a clean venv. `rust/cutover.sh` remains the source-checkout path; the
+release workflow now performs the equivalent clean-install acceptance gate.

@@ -907,11 +907,11 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
 - Rust now owns substantial live CLI bodies: `check`, `discover`, `cite`, `locate-pdf`,
   download validation, extract validation, research validation, crawl validation, DuckDuckGo
   search, and static `inspect`/`batch`.
-- Remaining outside the shipped app: optional browser transport/fallback backend
-  (explicitly default-off until SSRF/interception exists) and PyO3 harness crates
-  retained solely for the Python oracle. They are not on the production launcher path.
-  The PyO3 retirement decision and sequence are tracked in
-  [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md) U11.
+- Optional browser transport/fallback backend remains outside the shipped app
+  (explicitly default-off until SSRF/interception exists). PyO3 harness crates
+  support the parity oracle; the PyO3 bindings themselves are a supported
+  shipping API and are not scheduled for removal in `v0.12.0`. See
+  [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md) U11 for the future decision.
 - Verification: 74 replay cases; Python suite is the behavioral oracle at 11,486 passing tests.
 
 ## Open questions

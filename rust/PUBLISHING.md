@@ -9,6 +9,15 @@ The Rust side ships as one primary crate, `gossamer-web`, because the
 - the embedded, MIT/Apache-2.0 `meta_oxide` fork used by the pure core;
 - the bundled skill text and deterministic fixtures needed by its tests.
 
+The PyPI wheel `gossamer-web` is a hybrid artifact: it contains the PyO3
+`gossamer._core` extension plus the compiled `gossamer` and `gossamer-mcp`
+binaries under `gossamer/_bin/`. The release workflow builds those binaries
+before maturin packages the wheel, then installs the wheel in a clean venv
+and exercises the Python API, CLI, and MCP server. The sdist is attached to
+the GitHub release but is intentionally **not** published to PyPI: it cannot
+carry platform-specific binaries, so its console scripts would have nothing
+to launch.
+
 The optional `gossamer-browser` sidecar is a separate crate under
 `rust/browser-sidecar` and is not linked into this package. It has its own
 `Cargo.lock` because its BoringSSL/V8/Skia build needs additional native
@@ -35,12 +44,29 @@ cargo fmt --all -- --check
 cargo test -p gossamer-web --features dev-tools
 cargo clippy -p gossamer-web --all-targets --all-features -- -D warnings
 cargo package -p gossamer-web --allow-dirty   # verifies the tarball builds
+cargo publish --dry-run -p gossamer-web --allow-dirty
 ```
 
 Then publish from the workspace root:
 
 ```bash
 cargo publish -p gossamer-web
+```
+
+For the Python wheel, stage the release binaries first (the release workflow
+does this automatically):
+
+```bash
+cd rust
+cargo build --release --locked -p gossamer-web --bin gossamer --bin gossamer-mcp
+mkdir -p ../gossamer/_bin
+cp app/target/release/gossamer ../gossamer/_bin/
+cp app/target/release/gossamer-mcp ../gossamer/_bin/
+cd ..
+maturin build --release --out dist
+python -m venv /tmp/gossamer-accept
+/tmp/gossamer-accept/bin/pip install dist/*.whl
+/tmp/gossamer-accept/bin/gossamer --help
 ```
 
 The package has no path-only dependencies. `meta_oxide` is embedded at
@@ -50,7 +76,16 @@ in `rust/core/src/meta_oxide/NOTICE`, `LICENSE-MIT`, and `LICENSE-APACHE`.
 
 ## Installed commands
 
-After `cargo install gossamer-web`:
+After `pip install gossamer-web`:
+
+```bash
+gossamer --help
+gossamer-mcp
+python -c "import gossamer; print(gossamer.__version__)"
+```
+
+After `cargo install gossamer-web`, the same CLI/MCP commands are available
+without the Python package:
 
 ```bash
 gossamer --help

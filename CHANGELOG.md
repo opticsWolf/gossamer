@@ -4,6 +4,32 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
+## [0.12.0] — Rust CLI and MCP binaries in the Python wheel (2026-11-29)
+
+- **Rust runtime cutover:** the `gossamer-web` wheel now bundles the
+  compiled `gossamer` CLI and `gossamer-mcp` server in `gossamer/_bin/`
+  next to the `gossamer._core` PyO3 extension. `pip install gossamer-web`
+  provides all three surfaces without a source checkout or a separate
+  Cargo install.
+- **Direct Cargo distribution:** `gossamer-web` is published on crates.io;
+  `cargo install gossamer-web` installs just the `gossamer` and
+  `gossamer-mcp` binaries. `--features dev-tools` adds the repository
+  harness commands.
+- **Graceful static fallback:** when the optional `gossamer-browser`
+  sidecar is absent, the Rust CLI/MCP uses the static fetch path and does
+  not fail. Browser rendering remains a separate fast-follow release.
+- **Binary resolution precedence:** `GOSSAMER_RUST_BIN` (file or directory)
+  → packaged wheel `gossamer/_bin/` → local Cargo `rust/app/target/` build.
+  Unix execute bits are restored by the launcher if the installer drops
+  them.
+- **Release gates:** the release workflow builds the CLI/MCP binaries for
+  each target platform before maturin builds the wheel, then installs the
+  wheel into a clean virtualenv and verifies `import gossamer`, the CLI,
+  the MCP `initialize` handshake, and a static `inspect` request.
+- **PyPI is wheel-only:** the sdist is attached to the GitHub release but is
+  not uploaded to PyPI, because it cannot carry the platform-specific CLI/MCP
+  binaries that the installed console scripts launch.
+
 ## [Unreleased] — browser access parity
 
 - Render strategies are now exposed consistently: `use_smart` on
