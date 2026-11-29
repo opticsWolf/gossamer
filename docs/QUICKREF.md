@@ -96,7 +96,7 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 - Browser renders are child-process isolated by default: a native
   `browser_oxide` abort/hang becomes `BrowserRenderError`: `browser-first`
   falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_ISOLATION=0` is debug-only (in-process rendering can kill the host). `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).
-- Rust browser egress is SSRF-guarded: the sidecar resolves and pins every
+- Rust browser egress (sidecar 0.2.2+) is SSRF-guarded: the sidecar resolves and pins every
   target IP, blocks private/loopback/link-local/metadata ranges, allows only
   ports 80/443, disables HTTP/3, and disables
   WebSocket/WebRTC/WebTransport/SSE and iframes. Automatic escalation remains
