@@ -63,9 +63,16 @@ def main() -> int:
         raise SystemExit(f"sidecar binary does not exist: {binary}")
 
     version = args.version or parse_version(args.manifest)
-    binary_name = binary.name
-    if not binary_name.startswith("gossamer-browser"):
-        raise SystemExit(f"unexpected sidecar binary name: {binary_name}")
+    binary_name = (
+        "gossamer-browser.exe"
+        if args.platform_tag.startswith("win")
+        else "gossamer-browser"
+    )
+    if binary.name != binary_name:
+        raise SystemExit(
+            f"sidecar binary must be named {binary_name} for {args.platform_tag} "
+            f"(got {binary.name}); rename it first"
+        )
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     wheel_name = f"{PACKAGE_NAME}-{version}-py3-none-{args.platform_tag}.whl"
