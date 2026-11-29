@@ -68,6 +68,11 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   x86_64, and macOS arm64 on `browser-sidecar-v*` tags, alongside the existing
   GitHub binary assets. The wheel installs a `gossamer-browser` console script
   wrapping the bundled native executable.
+- Sidecar `0.2.1` is also publishable as the crates.io crate
+  `gossamer-browser`, with `cargo-binstall` metadata pointing at the
+  target-triple GitHub assets. Raw release asset names are now
+  `gossamer-browser-{x86_64-unknown-linux-gnu,x86_64-pc-windows-msvc.exe,aarch64-apple-darwin}`;
+  the PyPI wheel names are unchanged.
 
 ### Rust crate packaging
 

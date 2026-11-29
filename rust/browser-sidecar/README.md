@@ -45,6 +45,25 @@ Tag pushes are what trigger the release workflow; an existing tag does not
 re-run it. Bump the sidecar version and push a fresh `browser-sidecar-v*`
 tag after changing the workflow or packaging.
 
+## Rust install
+
+The sidecar is published on crates.io as `gossamer-browser`. A source build
+links V8/BoringSSL and needs the native toolchain listed above; `cargo install`
+therefore compiles the full engine locally. `cargo-binstall` instead downloads
+the prebuilt binary from the matching GitHub release:
+
+```bash
+cargo binstall gossamer-browser
+# or, with the native toolchain installed:
+cargo install gossamer-browser
+```
+
+The release assets are named by Rust target triple:
+
+- `gossamer-browser-x86_64-unknown-linux-gnu`
+- `gossamer-browser-x86_64-pc-windows-msvc.exe`
+- `gossamer-browser-aarch64-apple-darwin`
+
 ## PyPI wheel
 
 The sidecar is also published as a platform wheel:
@@ -109,9 +128,10 @@ The CLI locates the renderer in this order:
 2. the directory containing the running `gossamer` executable
 3. `PATH`
 
-Release assets are platform-labelled. Rename the downloaded macOS/Linux binary
-to `gossamer-browser` (or point `GOSSAMER_BROWSER_SIDECAR` at it) so the
-executable-directory lookup and `PATH` lookup find it. macOS binaries are
+Release assets use Rust target-triple names (see above). Rename a downloaded
+macOS/Linux asset to `gossamer-browser` (or point `GOSSAMER_BROWSER_SIDECAR` at
+it) so the executable-directory lookup and `PATH` lookup find it. The PyPI
+wheel already installs the correctly named executable. macOS binaries are
 ad-hoc signed in CI but not notarized; if Gatekeeper quarantines a downloaded
 copy, remove the quarantine attribute (`xattr -d com.apple.quarantine
 gossamer-browser`) or build it locally.

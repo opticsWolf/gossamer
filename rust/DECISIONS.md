@@ -316,8 +316,13 @@ Consequences:
 - The sidecar is not a workspace member: its BoringSSL/V8/Skia build needs
   NASM, libclang, CMake, and platform font headers, and must not make the main
   workspace gates depend on that toolchain. It has its own `Cargo.lock`.
-- GitHub Actions builds Linux and Windows x86_64 artifacts; tag builds attach
-  them to a release. A native browser abort is contained in the child process.
+- GitHub Actions builds Linux x86_64, Windows x86_64, and macOS arm64
+  artifacts; tag builds attach them to a release. A native browser abort is
+  contained in the child process.
+- Amended 2026-11-29 (sidecar 0.2.1): the source crate is published on
+  crates.io as `gossamer-browser` with `cargo-binstall` metadata pointing at
+  target-triple GitHub assets. crates.io publication stays a separate manual
+  action so a failed source verification cannot block the wheels/binaries.
 
 ## ADR-021: one shipping Python binding crate
 

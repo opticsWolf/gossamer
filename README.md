@@ -92,6 +92,15 @@ cargo install gossamer-web            # installs gossamer and gossamer-mcp
 cargo install gossamer-web --features dev-tools  # adds repo harness commands
 ```
 
+The optional browser renderer is a separate binary. `cargo-binstall` downloads
+the prebuilt target-triple asset; `cargo install` builds browser_oxide locally
+and needs the native toolchain described in `rust/browser-sidecar/README.md`:
+
+```bash
+cargo binstall gossamer-browser
+# or: cargo install gossamer-browser
+```
+
 ### Basic Usage
 
 ```python
@@ -196,8 +205,9 @@ Notes:
   `auto` never renders, `browser` falls back to static, and an explicit
   global `browser` mode raises a clear missing-dependency error.
 - The Rust CLI/MCP uses the separate `gossamer-browser` sidecar when it is
-  installed and otherwise uses static fetching. That sidecar is released
-  independently; the `[browser]` extra above belongs to the Python API.
+  installed (crates.io/PyPI `gossamer-browser`) and otherwise uses static
+  fetching. That sidecar is released independently; the `[browser]` extra
+  above belongs to the Python API.
 - Browser batches are sequential and much slower than the static Rust batch.
 - A cached page is reused only when its render strategy satisfies the
   request. An explicit `browser`/`static` request bypasses an incompatible

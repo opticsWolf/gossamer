@@ -92,6 +92,7 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 - Tables render by default; figures need `--store --include-images`; vector-only figures have no bytes.
 - Guard is off by default (`GuardConfig(enabled=True)` + `gossamer-web[guard]` extra to arm).
 - `use_smart="browser"` / `--fetch-mode browser` needs the `gossamer-web[browser]` extra (Windows/macOS only, no Linux wheels); without it browser requests fall back to static (global `browser` mode errors clearly). Browser batches are sequential, so keep them small. An explicit `browser`/`static` request bypasses a cache entry from the other engine; `auto` accepts any.
+- The Rust CLI/MCP uses the separate `gossamer-browser` sidecar for browser rendering: `cargo binstall gossamer-browser` (or `pip install gossamer-browser`). Without it Rust falls back to static fetching.
 - Browser renders are child-process isolated by default: a native
   `browser_oxide` abort/hang becomes `BrowserRenderError`: `browser-first`
   falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_ISOLATION=0` is debug-only (in-process rendering can kill the host). `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).

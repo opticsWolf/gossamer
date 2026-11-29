@@ -1,11 +1,16 @@
 [package]
 name = "gossamer-browser"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.97"
-publish = false
+publish = true
 license = "MIT OR Apache-2.0"
 description = "One-shot browser_oxide sidecar for gossamer browser rendering"
+repository = "https://github.com/opticsWolf/gossamer"
+homepage = "https://github.com/opticsWolf/gossamer"
+readme = "README.md"
+keywords = ["browser", "scraping", "headless", "web"]
+categories = ["web-programming", "command-line-utilities"]
 
 [[bin]]
 name = "gossamer-browser"
@@ -19,3 +24,11 @@ tokio = { version = "1", features = ["rt", "time"] }
 url = "2"
 
 [workspace]
+
+# cargo-binstall downloads the CI-built binary from the matching GitHub
+# release instead of compiling browser_oxide/V8 locally. `pkg-fmt = "bin"`
+# means the asset is the executable itself; archive-suffix supplies `.exe` on
+# Windows.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/browser-sidecar-v{ version }/{ name }-{ target }{ archive-suffix }"
+pkg-fmt = "bin"

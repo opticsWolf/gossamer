@@ -24,19 +24,19 @@ jobs:
             name: Linux x86_64
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
-            package: gossamer-browser-linux-x86_64
+            package: gossamer-browser-x86_64-unknown-linux-gnu
             platform-tag: linux_x86_64
           - os: windows-latest
             name: Windows x86_64
             artifact: gossamer-browser-windows-x86_64
             binary: target/release/gossamer-browser.exe
-            package: gossamer-browser-windows-x86_64.exe
+            package: gossamer-browser-x86_64-pc-windows-msvc.exe
             platform-tag: win_amd64
           - os: macos-latest
             name: macOS arm64
             artifact: gossamer-browser-macos-arm64
             binary: target/release/gossamer-browser
-            package: gossamer-browser-macos-arm64
+            package: gossamer-browser-aarch64-apple-darwin
             platform-tag: macosx_11_0_arm64
 
     steps:

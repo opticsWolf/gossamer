@@ -21,7 +21,9 @@ to launch.
 The optional `gossamer-browser` sidecar is a separate crate under
 `rust/browser-sidecar` and is not linked into this package. It has its own
 `Cargo.lock` because its BoringSSL/V8/Skia build needs additional native
-toolchains.
+toolchains. The sidecar is also published on crates.io as
+`gossamer-browser`; its `cargo-binstall` metadata points at the prebuilt
+target-triple assets on the GitHub release.
 
 ## Feature set
 
@@ -92,27 +94,31 @@ gossamer --help
 gossamer-mcp
 ```
 
-`cargo install` cannot download a prebuilt sidecar. For browser rendering,
-build/install `gossamer-browser` separately from `rust/browser-sidecar` or use
-the platform wheel/release artifact described in the sidecar README. The main
-crate always degrades to the static fetch path when no sidecar is present.
+For browser rendering, install the separate `gossamer-browser` sidecar with
+`cargo binstall` (prebuilt target-triple asset), `cargo install` (source
+build), or the platform wheel/release artifact described in the sidecar
+README. The main crate always degrades to the static fetch path when no
+sidecar is present.
 
 
-## Browser sidecar wheel
+## Browser sidecar release
 
 The combined **Release** workflow (`.github/workflows/release.yml`) also
 publishes the optional `gossamer-browser` sidecar wheel on
 `browser-sidecar-v*` tags:
 
 ```bash
-git tag browser-sidecar-v0.2.0
-git push origin browser-sidecar-v0.2.0
+git tag browser-sidecar-v0.2.1
+git push origin browser-sidecar-v0.2.1
 ```
 
 The tag must equal `rust/browser-sidecar/Cargo.toml`. The workflow builds
 Linux x86_64, Windows x86_64, and macOS arm64, then publishes the wheels to
-PyPI and attaches both wheels and raw binaries to the GitHub release. The
-separate `.github/workflows/browser-sidecar.yml` workflow only keeps
+PyPI and attaches both wheels and raw binaries to the GitHub release. Raw
+assets use Rust target-triple names (`gossamer-browser-x86_64-unknown-linux-gnu`,
+`gossamer-browser-x86_64-pc-windows-msvc.exe`, and
+`gossamer-browser-aarch64-apple-darwin`) so `cargo-binstall` can find them.
+The separate `.github/workflows/browser-sidecar.yml` workflow only keeps
 branch/manual artifact builds.
 
 PyPI trusted publishing must be configured for the `gossamer-browser` project
@@ -127,3 +133,16 @@ running executable.
 Tag pushes are what trigger the release workflow; an existing tag does not
 re-run it. Bump the sidecar version and push a fresh `browser-sidecar-v*`
 tag after changing the workflow or packaging.
+
+The source crate is published separately because crates.io publication cannot
+be undone:
+
+```bash
+cd rust/browser-sidecar
+cargo publish --locked
+```
+
+Or run the `Publish crate` workflow with `package: gossamer-browser`, which
+installs the native browser toolchain before `cargo publish` verifies the
+crate. The release workflow deliberately does not publish the crate: a failed
+crates.io verification must not block the wheel/GitHub assets.

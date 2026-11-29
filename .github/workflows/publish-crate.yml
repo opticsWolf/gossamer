@@ -1,9 +1,19 @@
 name: Publish crate
 
-# The PyPI/GitHub release is tag-driven. crates.io is a separate one-way
-# publication because cargo publish cannot be undone; keep it manual.
+# crates.io publication is a separate one-way action because it cannot be
+# undone. The tag-driven Release workflow publishes the wheels and GitHub
+# release assets; run this workflow afterwards for the source crates.
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: Crate to publish
+        required: true
+        type: choice
+        default: gossamer-web
+        options:
+          - gossamer-web
+          - gossamer-browser
 
 permissions:
   contents: read
@@ -17,8 +27,26 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # cargo publish verifies the package by compiling it. The sidecar's
+      # browser_oxide dependency needs the same native toolchain as its build
+      # job; gossamer-web is pure Rust.
+      - name: Install native browser build dependencies
+        if: inputs.package == 'gossamer-browser'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm clang libclang-dev llvm-dev cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
+          echo "LIBCLANG_PATH=$(llvm-config --libdir)" >> "$GITHUB_ENV"
+
       - name: Publish gossamer-web
+        if: inputs.package == 'gossamer-web'
         working-directory: rust
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: cargo publish --locked -p gossamer-web
+
+      - name: Publish gossamer-browser
+        if: inputs.package == 'gossamer-browser'
+        working-directory: rust/browser-sidecar
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish --locked

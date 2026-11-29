@@ -338,19 +338,21 @@ jobs:
             platform-tag: manylinux_2_35_x86_64
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
-            package: gossamer-browser-linux-x86_64
+            # Rust target-triple names keep cargo-binstall's { target }
+            # template working for the raw GitHub release assets.
+            package: gossamer-browser-x86_64-unknown-linux-gnu
           - os: windows-latest
             name: Windows x86_64
             platform-tag: win_amd64
             artifact: gossamer-browser-windows-x86_64
             binary: target/release/gossamer-browser.exe
-            package: gossamer-browser-windows-x86_64.exe
+            package: gossamer-browser-x86_64-pc-windows-msvc.exe
           - os: macos-latest
             name: macOS arm64
             platform-tag: macosx_11_0_arm64
             artifact: gossamer-browser-macos-arm64
             binary: target/release/gossamer-browser
-            package: gossamer-browser-macos-arm64
+            package: gossamer-browser-aarch64-apple-darwin
 
     steps:
       - uses: actions/checkout@v4
@@ -402,6 +404,14 @@ jobs:
           CARGO_TARGET_DIR: target
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: cargo build --release --locked
+
+      # The crates.io tarball is source-only; this catches missing package
+      # files before the separate crates.io publication. Verification is
+      # skipped because the browser toolchain already built the binary above.
+      - name: Verify source crate package
+        if: runner.os == 'Linux'
+        working-directory: rust/browser-sidecar
+        run: cargo package --locked --no-verify
 
       - name: Smoke check
         working-directory: rust/browser-sidecar

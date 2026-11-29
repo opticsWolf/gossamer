@@ -229,7 +229,10 @@ steps that only the user can perform.
   x86_64, Windows x86_64, and macOS arm64 artifacts on `dev_rustify` and manual
   dispatch. The combined `Release` workflow handles `browser-sidecar-v*` tags:
   it publishes `gossamer-browser` platform wheels to PyPI and attaches the
-  wheels plus raw binaries to the GitHub release.
+  wheels plus raw binaries to the GitHub release. Sidecar `0.2.1` is also a
+  crates.io package with `cargo-binstall` metadata; raw assets use Rust
+  target-triple names, and `Publish crate` publishes the source crate
+  separately after the tag release.
 - Security caveat unchanged: subresource requests are not SSRF-intercepted, so
   automatic escalation remains default-off (ADR-019/020).
 
