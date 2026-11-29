@@ -263,7 +263,7 @@ Consequences:
   job builds/tests/clippy-checks the workspace on stable. Rust 1.97 is the
   contractual floor: contributions may not raise it without a new ADR.
 - The legacy root PyO3 wrapper crate remains outside the production launcher
-  contract and is retained only as the Python replay oracle until cutover.
+  contract and is retained as the supported Python API and replay oracle.
 - Amended by ADR-023: the shipping `gossamer-web` wheel bundles the Rust CLI
   and MCP binaries; the PyO3 bindings remain a supported API.
 
@@ -278,8 +278,7 @@ Consequences:
 - `GOSSAMER_RUST_BIN` overrides discovery for custom packaging. The launcher
   preserves the child's stdout, stderr, and exit status.
 - PyO3 harness crates and root wrappers stay in the tree as compatibility
-  adapters only. Deleting them is deferred until the oracle is no longer
-  needed; it is not part of this cutover.
+  adapters and the supported Python API. No deletion is scheduled.
 - Amended by ADR-023: the PyO3 bindings are a supported shipping surface, and
   the Python CLI/MCP modules are explicitly compatibility/oracle entry points.
 
