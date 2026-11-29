@@ -1036,8 +1036,8 @@ mod structured_payload_tests {
 mod spreadsheet_table_tests {
     use super::{document_page_range, spreadsheet_tables};
 
-    const XLSX: &[u8] = include_bytes!("../../fixtures/sample.xlsx");
-    const PDF: &[u8] = include_bytes!("../../fixtures/multipage.pdf");
+    const XLSX: &[u8] = include_bytes!("../fixtures/sample.xlsx");
+    const PDF: &[u8] = include_bytes!("../fixtures/multipage.pdf");
 
     #[test]
     fn renders_csv_with_python_quoting() {

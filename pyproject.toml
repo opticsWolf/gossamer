@@ -40,7 +40,7 @@ dependencies = [
     # (ported from bobine 0.8.0 jats.rs/mml.rs) — no extra dependency.
     # Rust-backed extractors (same ecosystem as the _core module).
     # meta-oxide ships INSIDE _core now (rust/python-bindings/src/metaextract.rs depends on
-    # the meta_oxide Rust crate, vendored at rust/core/vendor/meta_oxide) — no
+    # the embedded meta_oxide module at rust/core/src/meta_oxide) — no
     # Python bridge package needed, which also un-blocks PyPI publishing
     # (direct git references are rejected by PyPI).
 ]

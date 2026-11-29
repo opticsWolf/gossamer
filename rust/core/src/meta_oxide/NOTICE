@@ -1,0 +1,13 @@
+This directory contains code derived from MetaOxide 0.1.2:
+https://github.com/yfedoseev/meta_oxide
+
+Copyright (c) 2024 Yury Fedoseev
+
+The original and this embedded copy are dual-licensed under MIT OR Apache-2.0.
+See LICENSE-MIT and LICENSE-APACHE in this directory.
+
+Changes in this copy:
+- converted the library to a private module of `gossamer-web`;
+- adapted crate paths for the module boundary;
+- made the C ABI attributes compatible with Rust 2024;
+- kept only the extraction and FFI paths used by gossamer.

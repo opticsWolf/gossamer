@@ -78,11 +78,11 @@ gain more flags:
 
 | Complexity | Lines | Entity |
 | ---: | ---: | --- |
-| 50 | 282 | `rust/app/src/units/extract.rs::run` |
-| 37 | 260 | `rust/app/src/units/crawl.rs::run` |
-| 32 | 125 | `rust/app/src/units/cite.rs::run` |
-| 30 | 197 | `rust/app/src/units/download.rs::run` |
-| 24 | 146 | `rust/app/src/units/discover.rs::run` |
+| 50 | 282 | `rust/core/src/frontend/units/extract.rs::run` |
+| 37 | 260 | `rust/core/src/frontend/units/crawl.rs::run` |
+| 32 | 125 | `rust/core/src/frontend/units/cite.rs::run` |
+| 30 | 197 | `rust/core/src/frontend/units/download.rs::run` |
+| 24 | 146 | `rust/core/src/frontend/units/discover.rs::run` |
 
 ### 2.3 Additional issues found by `diagnose --unresolved --low-confidence`
 
@@ -114,7 +114,7 @@ more formatting kernels; the caller-side state machine must be ported too.
 
 ```text
 functions under rust/python-bindings/src/:         206
-functions under rust/app/src/units/:                96
+functions under rust/core/src/frontend/units/:                96
 functions under rust/core/src/:                    820
 provider classes in gossamer/research_providers.py: 40
 parser kernels already in rust/core/src/adapters/: ~170
@@ -125,7 +125,7 @@ rather than porting 40 provider classes as independent units.
 
 ### 2.6 Current Rust CLI unsupported-shape map
 
-Source scan of `rust/app/src/units/*.rs` found these real contract gaps:
+Source scan of `rust/core/src/frontend/units/*.rs` found these real contract gaps:
 
 | Command | Unsupported shape |
 | --- | --- |
@@ -373,7 +373,7 @@ machine, then wire structured inspect.
   `structured_inspect_plan`.
 - New `rust/core/src/service/fetch_transport.rs` for HTTP status/body
   classification and bounded response handling.
-- Extend `rust/app/src/units/inspect.rs` to support `--structured`.
+- Extend `rust/core/src/frontend/units/inspect.rs` to support `--structured`.
 - Keep browser process calls behind the existing isolation boundary and off by
   default.
 
@@ -468,7 +468,7 @@ Move batch orchestration state into Rust after U2 provides fetch kernels.
 
 - Extend `rust/core/src/service/fetch.rs` with `batch_plan`,
   `batch_entry_finalize`, `batch_state_decision`.
-- Extend `rust/app/src/units/batch.rs` to own cache/visited/in-flight state for
+- Extend `rust/core/src/frontend/units/batch.rs` to own cache/visited/in-flight state for
   the CLI path.
 
 **Steps**
@@ -505,7 +505,7 @@ Complete the download caller using existing core kernels.
   `mirror_attempt_plan`, `mirror_failure_plan`.
 - Reuse `candidate_list`, `finalize_candidates`, `http_error`,
   `validate_finished_file`, `download_bytes`.
-- Extend `rust/app/src/units/download.rs` to parse and execute both flags.
+- Extend `rust/core/src/frontend/units/download.rs` to parse and execute both flags.
 
 **Steps**
 
@@ -586,7 +586,7 @@ visited/cache state.
 **Target shape**
 
 - New `rust/core/src/service/crawl_loop.rs`.
-- Extend `rust/app/src/units/crawl.rs` to use it.
+- Extend `rust/core/src/frontend/units/crawl.rs` to use it.
 
 **Steps**
 
@@ -743,7 +743,7 @@ For every unit above:
 - [x] `rust-guidelines` narrow section review, citing guideline IDs.
 - [x] `coderadar reindex` after code changes.
 - [x] Full pytest green (11,486 passed / 36 skipped).
-- [x] `rust-anything app replay` at 74/74.
+- [x] `rust-anything app replay` at 77/77.
 - [x] `rust/PORT.md` and this plan updated.
 - [x] `git diff --check`, commit, push.
 

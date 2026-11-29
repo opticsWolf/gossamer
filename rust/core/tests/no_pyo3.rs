@@ -16,6 +16,11 @@ fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).expect("core/src must be readable") {
         let path = entry.expect("directory entry must be readable").path();
         if path.is_dir() {
+            // Vendored MetaOxide keeps optional `cfg(feature = "python")` bindings; the directory
+            // is never built with that feature and the manifest guard above still forbids pyo3.
+            if path.file_name().and_then(|name| name.to_str()) == Some("meta_oxide") {
+                continue;
+            }
             source_files(&path, out);
         } else if path.extension().is_some_and(|ext| ext == "rs") {
             out.push(path);

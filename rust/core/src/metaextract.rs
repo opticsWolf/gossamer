@@ -1,4 +1,4 @@
-//! HTML metadata extraction through the vendored `meta_oxide` C ABI.
+//! HTML metadata extraction through the embedded `meta_oxide` C ABI.
 //!
 //! Pure port of legacy `src/metaextract.rs`. The FFI calls are wrapped in two private helpers with
 //! explicit safety contracts; all public functions return deterministic JSON strings.
@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 
-use meta_oxide::ffi;
+use crate::meta_oxide::ffi;
 use serde_json::{Map, Value};
 
 // SAFETY: these are meta_oxide C ABI pointers. Every call site passes live NUL-terminated

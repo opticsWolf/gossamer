@@ -6,10 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT/rust"
 
-cargo build --manifest-path app/Cargo.toml --release
-cargo test --manifest-path Cargo.toml -p gossamer-web
-cargo test --manifest-path Cargo.toml -p gossamer --bins
-cargo clippy --manifest-path Cargo.toml --workspace --all-targets -- -D warnings
+cargo build --manifest-path Cargo.toml -p gossamer-web --release --features dev-tools
+cargo test --manifest-path Cargo.toml -p gossamer-web --features dev-tools
+cargo clippy --manifest-path Cargo.toml -p gossamer-web --all-targets --all-features -- -D warnings
 
 BIN="$ROOT/rust/app/target/release/gossamer.exe"
 [ -x "$BIN" ] || BIN="$ROOT/rust/app/target/release/gossamer"

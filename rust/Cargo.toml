@@ -1,10 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
-  "app",
   "core",
-  "audit-cargo-rs",
-  "benchmarks-rs",
   "config-rs",
   "documents-rs",
   "fetch-service-rs",
@@ -29,12 +26,10 @@ members = [
   "meta-merge-rs",
   "citation-dispatch-rs",
   "port-error",
-  "skills-rs",
   "text-links-rs",
-  "verify-bundled-assets-rs",
 ]
-default-members = ["app"]
-exclude = ["core/vendor/meta_oxide", "browser-sidecar", "python-bindings"]
+default-members = ["core"]
+exclude = ["browser-sidecar", "python-bindings"]
 
 [profile.release]
 lto = true

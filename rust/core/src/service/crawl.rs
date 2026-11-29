@@ -15,7 +15,7 @@ const IDF_MIN_CORPUS: i64 = 3;
 /// malformed or missing file degrades to no clusters instead of failing a
 /// crawl (the Python loader is fail-open too).
 static THESAURUS_CLUSTERS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str::<Value>(include_str!("../../../../gossamer/thesaurus.json"))
+    serde_json::from_str::<Value>(include_str!("../thesaurus.json"))
         .ok()
         .and_then(|value| value.get("clusters").cloned())
         .unwrap_or_else(|| json!([]))

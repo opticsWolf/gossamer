@@ -108,15 +108,13 @@ jobs:
         run: cargo fmt --manifest-path Cargo.toml --all -- --check
 
       - name: Build release app
-        run: cargo build --manifest-path app/Cargo.toml --release
+        run: cargo build --manifest-path Cargo.toml -p gossamer-web --release --features dev-tools
 
-      - name: Test pure core and app binaries
-        run: |
-          cargo test --manifest-path Cargo.toml -p gossamer-web
-          cargo test --manifest-path Cargo.toml -p gossamer --bins
+      - name: Test the single crate
+        run: cargo test --manifest-path Cargo.toml -p gossamer-web --features dev-tools
 
-      - name: Clippy workspace
-        run: cargo clippy --manifest-path Cargo.toml --workspace --all-targets -- -D warnings
+      - name: Clippy the single crate
+        run: cargo clippy --manifest-path Cargo.toml -p gossamer-web --all-targets --all-features -- -D warnings
 
       - name: Check binding formatting
         working-directory: rust/python-bindings
@@ -181,7 +179,7 @@ jobs:
           components: clippy
 
       - name: Rust clippy
-        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path rust/Cargo.toml -p gossamer-web --all-targets --all-features -- -D warnings
 
       - name: Install Python linting tools
         run: pip install "ruff==0.16.4"

@@ -1,3 +1,0 @@
-# Clippy linting configuration
-# Deny common mistakes and complexity
-cognitive-complexity-threshold = 15

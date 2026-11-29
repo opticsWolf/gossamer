@@ -30,7 +30,7 @@ fetch · search · crawl · document · discovery · 40 domain adapters
        │  JSON strings down, JSON strings up
        ▼
 _core (Rust): all response parsers, HTML metadata (in-core meta_oxide
-crate), SSRF/robots, budgets, guard, citations, tokens, scoring
+module), SSRF/robots, budgets, guard, citations, tokens, scoring
 ```
 
 Python decides, Rust parses. Details: [Architecture](./docs/ARCHITECTURE.md).
@@ -46,7 +46,7 @@ Python decides, Rust parses. Details: [Architecture](./docs/ARCHITECTURE.md).
 - **Documents**: PDF/DOCX/XLSX/PPTX plus legacy DOC/XLS/PPT/XLSB (office-oxide ≥ 0.1.16) plus TXT/MD/CSV/JSON/XML/feeds; tables render as markdown by default; `store=True, include_images=True` saves PDF figures; scholarly extraction prefers publisher JATS XML (EuropePMC, then PLOS, via the in-house `_core` JATS kernel, fused math + `\tag{}` displays) when the source is DOI-resolvable (`prefer_jats`, default on)
 - **Crawl**: bounded relevance-ranked BFS (BM25 idfs + thesaurus + anchor context); documents collected, never fetched
 - **Citations**: BibTeX / CSL-JSON / APA / MLA from search results, no extra network calls
-- **HTML Metadata**: 13 formats via the in-core `meta_oxide` crate — no separate install, no PyPI blocker
+- **HTML Metadata**: 13 formats via the in-core `meta_oxide` module — no separate install, no PyPI blocker
 - **Guard (optional, off)**: JailGuard ONNX detector — annotate / redact / block
 - **Production-Ready**: TTL + size-cap caching, per-domain rate limits, robots/SSRF compliance, retries, observability
 
@@ -69,6 +69,16 @@ maturin develop --release
 # so this stays an extra (never a hard dependency) and static fetch
 # remains the default.
 pip install -e ".[browser]"
+```
+
+### Rust binary only
+
+The Rust package is published as `gossamer-web` because `gossamer` is taken
+on crates.io:
+
+```bash
+cargo install gossamer-web            # installs gossamer and gossamer-mcp
+cargo install gossamer-web --features dev-tools  # adds repo harness commands
 ```
 
 ### Basic Usage

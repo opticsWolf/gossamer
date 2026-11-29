@@ -35,6 +35,18 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   an upstream issue draft: `docs/browser_oxide_crash.md`. Live browser tests
   now use Hacker News instead of the known-crashing `example.com`.
 
+### Rust crate packaging
+
+- `rust/core` is now the single publishable `gossamer-web` package with the
+  `gossamer` and `gossamer-mcp` binaries; the former `rust/app` package and
+  the four CLI helper crates are folded into it.
+- Repository harness commands (`benchmarks`, `audit-cargo`,
+  `verify-bundled-assets`) are behind the non-default `dev-tools` feature;
+  `skills` remains user-facing.
+- `meta_oxide` is embedded as `rust/core/src/meta_oxide` with MIT/Apache-2.0
+  notices, removing the path-only vendored dependency. `cargo package` and
+  `cargo publish --dry-run -p gossamer-web` both verify the tarball.
+
 ## [0.11.1] — JATS route: Tier-1 404 no longer hard-aborts (report 2026-11-09)
 
 - Tier-1 fullTextXML fetch failure (e.g. `MED/{pmid}` 404 for

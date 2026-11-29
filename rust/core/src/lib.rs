@@ -32,6 +32,7 @@ pub mod jsonfmt;
 pub mod mcp;
 pub mod mcp_dispatch;
 pub mod mcp_transport;
+mod meta_oxide;
 pub mod metaextract;
 pub mod miscutils;
 pub mod openaccess;

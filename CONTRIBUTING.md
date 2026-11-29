@@ -16,7 +16,7 @@ Optional extras: `browser` (stealth headless rendering; macOS/Windows
 only on PyPI), `guard` (prompt-injection detector), `embed` (planned:
 local embeddings). Dev-only deps in `requirements.txt`.
 
-After touching `rust/python-bindings/Cargo.toml` or `rust/python-bindings/src/*.rs`:
+After touching `rust/core` (the `gossamer-web` library/CLI) or `rust/python-bindings` (the `_core` wheel binding):
 
 ```powershell
 .venv\Scripts\python.exe -m maturin develop --release
@@ -27,7 +27,7 @@ After touching `rust/python-bindings/Cargo.toml` or `rust/python-bindings/src/*.
 ```powershell
 pytest                          # slow live tests are deselected by default
 uv tool run ruff@0.16.4 check gossamer/   # package dir only
-cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+cargo clippy --manifest-path rust/Cargo.toml -p gossamer-web --all-targets --all-features -- -D warnings
 ```
 
 CI (`.github/workflows/ci.yml`) runs all three plus `pip-audit` +

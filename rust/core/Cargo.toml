@@ -3,32 +3,55 @@ name = "gossamer-web"
 version = "0.11.1"
 edition = "2024"
 rust-version = "1.97"
-publish = false
+publish = true
+repository = "https://github.com/opticsWolf/gossamer"
+keywords = ["web", "research", "scraping", "markdown", "mcp"]
+categories = ["web-programming", "text-processing", "command-line-utilities"]
 license = "MIT OR Apache-2.0"
-description = "Pure Rust web research/extraction core for gossamer; no Python bindings"
+description = "Pure Rust web research and extraction library and CLI for gossamer"
+readme = "README.md"
 
 [lib]
 name = "gossamer"
 path = "src/lib.rs"
 
+[[bin]]
+name = "gossamer"
+path = "src/bin/gossamer.rs"
+
+[[bin]]
+name = "gossamer-mcp"
+path = "src/bin/gossamer-mcp.rs"
+
+[features]
+default = []
+dev-tools = ["dep:flate2", "dep:tar", "dep:zip"]
+
 [dependencies]
 blake2 = "0.11"
+flate2 = { version = "1", optional = true }
 html2md = "0.2"
 log = "0.4"
-meta_oxide = { path = "vendor/meta_oxide", default-features = false }
+ego-tree = "0.10"
+thiserror = "1"
 office_oxide = { version = "0.1.17", default-features = false }
 pdf_oxide = { version = "0.3.78", default-features = false }
 quick-xml = "0.42.0"
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "brotli", "gzip", "deflate", "cookies", "charset", "http2", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "stream", "brotli", "gzip", "deflate", "cookies", "charset", "http2", "rustls-tls"] }
 scraper = "0.22"
 regex = "1"
 roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 ryu = "1"
 sha2 = "0.10"
+tar = { version = "0.4", optional = true }
 tiktoken-rs = "0.12"
 tokio = { version = "1", features = ["full"] }
 unic-ucd-category = "0.9"
 unicode-normalization = "0.1"
 url = "2.5"
+zip = { version = "2", optional = true }
+
+[dev-dependencies]
+trycmd = "1"

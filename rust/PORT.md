@@ -292,7 +292,7 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
   successful fetches mark URLs visited. Cache entries are cross-compatible
   with Python: Python→Rust and Rust→Python cache hits agree on all fields.
 - Core tests 3/3 for runtime state and 1/1 for throttle parity; app replay
-  became 74/74 with the new local-JATS case.
+  became 77/77 with the new local-JATS case.
 
 ### U3 JATS route (done 2026-11-27)
 
@@ -307,7 +307,7 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
   hashes and links stay over the untruncated conversion.
 - Added deterministic `extract-local-jats` replay case; live PLOS DOI parity
   matches except the expected `cache_hit` difference when one side runs first.
-  App replay is 74/74.
+  App replay is 77/77.
 
 ### U9 library integration and U10 launcher cutover (done 2026-11-27)
 
@@ -895,7 +895,7 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
 
 ## Current state
 
-- `dev_rustify` after U10: pure Rust front door and installed launchers, replay 74/74,
+- `dev_rustify` after U10: pure Rust front door and installed launchers, replay 77/77,
   fallback 0, no fallback path in the shipped app.
 - Rust owns: config resolution, documents payload helpers, deterministic FetchService kernels,
   deterministic `_core` kernels, `benchmarks`, `skills`, `audit-cargo`,

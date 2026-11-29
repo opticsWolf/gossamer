@@ -97,8 +97,8 @@ pub fn duckduckgo_results(html: &str, max_results: usize) -> Vec<Value> {
 mod tests {
     use super::duckduckgo_results;
 
-    const STANDARD: &str = include_str!("../../fixtures/ddg-standard.html");
-    const EMPTY: &str = include_str!("../../fixtures/ddg-empty.html");
+    const STANDARD: &str = include_str!("../fixtures/ddg-standard.html");
+    const EMPTY: &str = include_str!("../fixtures/ddg-empty.html");
 
     #[test]
     fn parses_captured_duckduckgo_results() {

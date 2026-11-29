@@ -1,4 +1,4 @@
-# Handoff — 2026-11-28
+# Handoff — 2026-11-29
 
 ## Where the port stands
 
@@ -9,11 +9,11 @@
 
 | Unit / crate | Gate | Diff | Notes |
 |---|---|---|---|
-| `gossamer/skills/` → `rust/skills-rs` | passed | 662/662 | 268 Rust LOC / 139 Python (1.9x) |
-| `scripts/audit_cargo.py` → `rust/audit-cargo-rs` | passed | 216/216 | 65 Rust LOC / 77 Python (0.8x) |
-| `scripts/verify_bundled_assets.py` → `rust/verify-bundled-assets-rs` | passed | 10/10 | 164 Rust LOC / 71 Python (2.3x) |
+| `gossamer/skills/` → `rust/core/src/frontend/units/skills_port.rs` | passed | 662/662 | 268 Rust LOC / 139 Python (1.9x); no helper crate in the package |
+| `scripts/audit_cargo.py` → `rust/core/src/frontend/units/audit_cargo_port.rs` | passed | 216/216 | 65 Rust LOC / 77 Python (0.8x); `dev-tools` only |
+| `scripts/verify_bundled_assets.py` → `rust/core/src/frontend/units/verify_bundled_assets_port.rs` | passed | 10/10 | 164 Rust LOC / 71 Python (2.3x); `dev-tools` only |
 | `gossamer/text_links.py` → `rust/text-links-rs` | passed | 211/211 | 109 Rust LOC / 46 Python (2.4x); not front-door wired |
-| `benchmarks.py` → `rust/benchmarks-rs` | passed | 4/4 | all modes in Rust; timing fields normalized in app replay |
+| `benchmarks.py` → `rust/core/src/frontend/units/benchmarks_port.rs` | passed | 4/4 | all modes in Rust; `dev-tools` only; timing fields normalized in app replay |
 | `gossamer/cache.py` → `gossamer::cache` | passed | 3 app cases | caller-supplied time; deterministic cache fixture |
 | `gossamer/document.py` → `gossamer::document` | passed | app cases | structured document payloads and URL rejection |
 | `research_categories` table → `gossamer::taxonomy` | passed | 1 app case | static pretty-printed taxonomy |
@@ -24,8 +24,8 @@
 Front door replay:
 
 ```text
-74/74 cases passed
-Fallback rate: 0.0% (0/74 cases answered by the original)
+77/77 cases passed
+Fallback rate: 0.0% (0/77 cases answered by the original)
 ```
 
 ## Parity hardening (2026-11-28)
@@ -95,19 +95,18 @@ retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_
 ## Files that matter now
 
 - Plan/claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–021 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding)
+- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–022 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding; ADR-022: one publishable `gossamer-web` crate)
 - Workspace: [Cargo.toml](Cargo.toml) and [.cargo/config.toml](.cargo/config.toml)
 - Measured state: [PORT_MAP.md](PORT_MAP.md)
-- Units: [skills-rs](skills-rs), [audit-cargo-rs](audit-cargo-rs),
-  [verify-bundled-assets-rs](verify-bundled-assets-rs), [text-links-rs](text-links-rs)
-- Shared errors: [port-error](port-error) — `ErrorKind` / `PortError`
-- Pure core: [core](core) — crates.io name `gossamer-web`, internal lib `gossamer`, no PyO3
+- Oracle-only units: [text-links-rs](text-links-rs) and the development shims; not package dependencies
+- Pure core + CLI/MCP: [core](core) — crates.io name `gossamer-web`, internal lib `gossamer`, no PyO3;
+  binaries in `src/bin/`, command bodies in `src/frontend/`
 - Python wheel binding: [python-bindings](python-bindings) — the only `_core` crate, marshaling only.
   The wheel works without the generated `rust/*-rs` oracle shims; pure fallbacks cover the
   shim-only service seams.
-- Front door: [app](app) — glue in `src/units/`
 - App cases: [app-cases](app-cases) — 77 deterministic CLI/script replay cases
 - Fixtures: [fixtures](fixtures) — locks and wheel/sdist artifacts used by record/replay
+- Publishing: [PUBLISHING.md](PUBLISHING.md)
 - Research: [skills-unit-risks.md](research/skills-unit-risks.md),
   [scripts-unit-risks.md](research/scripts-unit-risks.md),
   [dynamic-code.md](research/dynamic-code.md),
@@ -126,7 +125,7 @@ retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_
   `content_hash` (`M-CANONICAL-DOCS`), and made percent-escape panics include the offending bytes
   (`M-PANIC-MESSAGE`).
 - The Rust clone venv now has the `documents` and `mcp` extras installed. Full
-  `pytest -q -p no:cacheprovider` passes: 11486 passed / 36 skipped.
+  `pytest -q -p no:cacheprovider` passes: 11488 passed / 36 skipped.
 - `audit-cargo` parses Cargo.lock in Rust; the OSV HTTP query still falls back to Python. This is
   intentional for wave 0.
 - PyO3 `check` remains faithful to the original non-Path error contract. Real archive checking is
@@ -136,11 +135,10 @@ retirement criteria and sequence are in [REMAINING_PORT_PLAN.md](REMAINING_PORT_
   overwrite that patch.
 - Each generated `src/lib.rs` has a manual `port_message` mapping from `ErrorKind` to Python
   exceptions, plus `SkillNotFound` in `skills-rs`. Reapply all of them after `rust-anything refresh`.
-- Build from `rust/` with plain `cargo build` (ADR-010). Avoid `cargo build --workspace` for the
-  app because feature unification can re-enable `pyo3/extension-module`.
-- `rust-anything app wire` rewrites the wired dependency in `rust/app/Cargo.toml` back to a plain
-  path dependency. After wiring, restore `verify-bundled-assets-rs.workspace = true` (and check the
-  other two port dependencies) so `default-features = false` stays in effect.
+- Build from `rust/` with `cargo build -p gossamer-web` (ADR-010/022). Avoid `cargo build --workspace`
+  because feature unification can re-enable `pyo3/extension-module`.
+- `rust-anything app wire` is obsolete for the shipping package. The four CLI helper crates are
+  folded into `rust/core/src/frontend/units/`; the old directories remain only as oracle references.
 - `record --from-tests` instrumentation breaks `importlib.resources.files()` for the skills unit
   ("orphan path"); tests pass normally. Generated cases are the proof.
 - `record` requires the local venv on `PATH` as `python3`; a `python3.exe` copy exists in `.venv`.
@@ -176,18 +174,41 @@ the front door handles all three `cache --action` modes behind `RUST_ANYTHING_UN
 The CLI contract, document URL preparation, taxonomy, search errors, and frozen MCP schema are in
 the pure core. Replay is at 100% with 0% fallback; the ADR-013 lift precondition is met.
 
-`rust-anything app lift` has completed. `rust/app` owns the whole CLI with no Python fallback path;
-the original Python package remains in the tree only as the reference oracle. Nine trycmd cases that
-depend on filesystem sandbox or snapshot layout are skipped in `rust/app/tests/app_cases.rs`; keep
+`rust-anything app lift` has completed. `rust/core` owns the whole CLI with no Python fallback path;
+the original Python package remains in the tree only as the reference oracle. Filesystem/snapshot
+cases and timestamp-bearing extract cases are skipped in `rust/core/tests/app_cases.rs`; keep
 `rust-anything app replay` in CI for those. `rust/cutover.sh` walks through launcher and packaging
 steps that only the user can perform.
+
+## Single-crate packaging (2026-11-29)
+
+- `rust/core` is the only shipping Rust package. It has the `gossamer` library,
+  the `gossamer` / `gossamer-mcp` binaries, the CLI command bodies under
+  `src/frontend/`, and the embedded MIT/Apache-2.0 `meta_oxide` module under
+  `src/meta_oxide/`.
+- `rust/app` was folded into this package. The four CLI helper crates
+  (`skills-rs`, `audit-cargo-rs`, `benchmarks-rs`, `verify-bundled-assets-rs`)
+  are copied into `src/frontend/units/`; `dev-tools` gates the benchmark,
+  audit, and release verification commands. `skills` is always available.
+- `rust/core/src/meta_oxide/` replaces the standalone vendored crate. Its
+  `NOTICE`, `LICENSE-MIT`, and `LICENSE-APACHE` are included in the package.
+  `vendor/meta_oxide` was removed as a duplicate.
+- `cargo package -p gossamer-web` verifies the tarball, including
+  `cargo package`'s rebuild of the extracted crate. The package has no
+  path-only dependency.
+- `cargo build -p gossamer-web --release` installs the default CLI/MCP. Add
+  `--features dev-tools` for the harness commands. Release/CI commands and
+  `rust/validate_release.sh` use that feature so replay still covers all 77
+  cases.
+- `python-bindings/Cargo.lock` resolves the embedded core; the wheel is still
+  built by the single binding crate (ADR-021).
 
 ## Browser sidecar (2026-11-28)
 
 - `rust/browser-sidecar` builds the optional `gossamer-browser` binary around
   `browser_oxide 0.1.3`. It is a standalone crate (own `Cargo.lock`), not a
   main-workspace member, so normal Rust gates do not need NASM/libclang/V8.
-- The CLI client (`rust/app/src/browser_sidecar.rs`) discovers the binary via
+- The CLI client (`rust/core/src/frontend/browser_sidecar.rs`) discovers the binary via
   `GOSSAMER_BROWSER_SIDECAR`, the executable directory, or `PATH`; it enforces
   `GOSSAMER_BROWSER_TIMEOUT` and treats a missing renderer as the legacy
   browser-not-installed condition.

@@ -226,3 +226,16 @@ the claims. Check them against each other at every checkpoint.
 Stop after wave 0, wave 1, and wave 2. At each checkpoint update this file, write
 `rust/HANDOFF.md`, run `rust-anything map --write`, and report gate, replay, fallback rate, and
 remaining risks before continuing.
+
+
+## Single-crate packaging (2026-11-29)
+
+- `rust/core` is now the whole shipping Rust package `gossamer-web`: library,
+  `gossamer` CLI, `gossamer-mcp`, command bodies, and embedded `meta_oxide`.
+- `rust/app` is gone as a package. The compatibility helper crates remain only
+  as oracle references; the shipping copies live under
+  `rust/core/src/frontend/units/`.
+- `cargo package -p gossamer-web` verifies a self-contained tarball with no
+  path-only dependencies. `dev-tools` gates `benchmarks`, `audit-cargo`, and
+  `verify-bundled-assets`; `skills` stays user-facing.
+- Replay remains 77/77; full Python suite remains 11488 passed / 36 skipped.

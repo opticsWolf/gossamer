@@ -6,7 +6,7 @@ Names used across this port. Update as units introduce new domain terms.
 |---|---|---|
 | skill pack | A directory containing `SKILL.md` shipped in `gossamer/skills/` | `SkillPack` / unit `gossamer/skills/` |
 | SKILL.md | Frontmatter + instructions that an agent harness loads verbatim | `SkillDocument` |
-| front door | The new entry point that owns argv/env and delegates unported work | `rust/app` |
+| front door | The new entry point that owns argv/env and delegates unported work | `rust/core/src/bin` + `rust/core/src/frontend` |
 | unit | One independently bridgeable, recordable, gatable piece | A crate under `rust/<unit>/` |
 | bridge | Generated crate + binding that calls `port.rs` from the original | `rust-anything bridge` |
 | shadow | Drop-in replacement with the original API and a kill switch | `rust-anything shadow` |

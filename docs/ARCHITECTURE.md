@@ -145,9 +145,10 @@ Production logic lives in `rust/core` (crate `gossamer-web`, lib `gossamer`).
 The only Python extension shipped in the wheel is `rust/python-bindings`
 (lib `_core`), a standalone workspace: every `#[pyfunction]` converts
 arguments, calls `gossamer::*`, and maps errors back to Python exceptions.
-No algorithm lives in the binding crate. `rust/app` is the Rust-only
-CLI/MCP front end over the same core. ADR-012 enforces that `rust/core`
-has no PyO3 dependency or PyO3 types.
+No algorithm lives in the binding crate. `rust/core` is also the Rust-only
+package for the CLI and MCP binaries (`src/bin/` and `src/frontend/`); the
+former `rust/app` package is folded into it. ADR-012 enforces that
+`rust/core` has no PyO3 dependency or PyO3 types.
 
 ### Core module map
 
@@ -158,6 +159,8 @@ has no PyO3 dependency or PyO3 types.
 | `document.rs`, `documents.rs`, `tables.rs`, `jats.rs` + `jats_mml.rs`, `metaextract.rs`, `xmlatom.rs` | document extraction, JATS/MathML, metadata, table grids, ATOM/SDMX traversal |
 | `discovery.rs`, `sitemap.rs`, `openaccess.rs`, `downloader.rs`, `resourcestore.rs` | resource discovery, open-access lookup, downloads/resume, asset store |
 | `search.rs`, `providers/`, `service/` | search normalization, provider dispatch/parsers, search/crawl/research services |
+| `frontend/`, `src/bin/` | CLI command bodies, browser-sidecar client, and the `gossamer` / `gossamer-mcp` binaries |
+| `meta_oxide/` | embedded MIT/Apache-2.0 metadata extractor used by `metaextract` |
 | `mcp.rs`, `mcp_transport.rs`, `agent.rs`, `runtime.rs` | MCP tool bodies/transport, agent boundaries, runtime state |
 | `config.rs`, `cli_args.rs`, `cli_help.rs`, `jsonfmt.rs` | resolved configuration, frozen argparse/help data, Python-compatible JSON |
 | `guard.rs`, `cite.rs`, `categories.rs`, `tokens.rs`, `budget.rs`, `sections.rs` | guard scans, citation formatters, routing, token budgets, sectioning |
@@ -303,8 +306,7 @@ is absent (`risk: None`). No import, no latency when disabled.
   retry-after branch) — they read `rust/python-bindings/src/fetch.rs` since the `lib.rs`
   split (registry / transport / bridge).
 - **Optional oracle deps**: `test_rust_parity_metaextract.py` needs a
-  `meta_oxide` build from the local fork (same rev `rust/python-bindings/src/metaextract.rs`
-  pins) and `test_citations.py` needs `citeproc-py` +
+  `meta_oxide` build from the embedded module (`rust/core/src/meta_oxide`) and `test_citations.py` needs `citeproc-py` +
   `citeproc-py-styles` (styles are a separate package — without them
   the tests silently take the fallback and fail); both skip
   gracefully when absent (see `requirements.txt`).
@@ -434,7 +436,7 @@ spot on hyperlink annotations.
 | | `scraper`, `html2md` | HTML parse → markdown |
 | | `serde/serde_json`, `quick-xml`, `roxmltree` | records, feeds, JATS/MathML |
 | | `tiktoken-rs` | in-core encodings |
-| | `meta_oxide` (vendored at `vendor/meta_oxide`, no default features) | metadata, in-core |
+| | `meta_oxide` (embedded module `src/meta_oxide`, MIT OR Apache-2.0) | metadata, in-core |
 | | `regex`, `blake2`, misc | scans, hashes, shims |
 | Python | `httpx`, `pydantic>=2.7`, `tiktoken`, `ddgs` | providers, schemas, search |
 | Oxide | `pdf_oxide`, `office_oxide` (`[documents]`) | document converters |
@@ -446,13 +448,14 @@ wheel is PyPI-clean.
 ## 20. Build & release
 
 `maturin develop --release` builds `_core` in place
-(`abi3`, LTO + stripped release profile). Versions move together
+(`abi3`, LTO + stripped release profile). `cargo install gossamer-web`
+installs the `gossamer` and `gossamer-mcp` binaries; `--features dev-tools`
+adds the repository harness commands. Versions move together
 (`pyproject.toml`, `rust/python-bindings/Cargo.toml` + lockfile) 0.0.1 per milestone with
 a `CHANGELOG.md` entry; every bump is committed and pushed. The
-`meta_oxide` crate is vendored at `vendor/meta_oxide/` (path dependency;
-the fork remote is gone — provenance in `vendor/README.md`), so fresh
-cargo resolution and CI stay network-clean with no Python direct
-reference. Releases are tag-gated (`v*.*.*`, tag must equal both
+`meta_oxide` fork is embedded at `rust/core/src/meta_oxide/` with its
+MIT/Apache-2.0 notices, so fresh cargo resolution and `cargo package` stay
+self-contained with no Python direct reference. Releases are tag-gated (`v*.*.*`, tag must equal both
 manifests): the workflow builds manylinux/macOS/Windows wheels + sdist,
 gates on the bundled skill (`scripts/verify_bundled_assets.py`), and
 publishes to PyPI (trusted publishing, token fallback). Docs rule:

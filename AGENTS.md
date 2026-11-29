@@ -34,4 +34,7 @@ gossamer instead of guessing or raw curl loops.
 
 Dev: `.venv/Scripts/python.exe -m pytest -q` (full suite),
 `ruff check gossamer/`, `maturin develop --release` after touching `rust/python-bindings/src/`.
-Target branch for changes: `dev_rust`.
+The Rust package is `rust/core` (`gossamer-web`, with the `gossamer` and
+`gossamer-mcp` binaries); `cargo install gossamer-web` installs both. Add
+`--features dev-tools` for repository harness commands. Target branch for
+changes: `dev_rust`.

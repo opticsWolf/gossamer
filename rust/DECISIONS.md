@@ -331,3 +331,27 @@ Consequences:
   not packaged in the wheel and are retired after the Python oracle is retired.
 - Deployment remains two products from one core: `rust/app` (Rust binary/crate)
   and `rust/python-bindings` (wheel).
+
+## ADR-022: ship one publishable Rust crate, `gossamer-web`
+
+- Date: 2026-11-29.
+- `rust/core` is the single publishable Rust package. It contains the library,
+  the `gossamer` CLI binary, the `gossamer-mcp` binary, and the CLI bodies that
+  used to live in `rust/app`. `cargo install gossamer-web` installs both
+  commands.
+- The four former CLI helper crates (`skills-rs`, `audit-cargo-rs`,
+  `benchmarks-rs`, `verify-bundled-assets-rs`) are folded into the binary's
+  front-end modules. `port-error` remains an oracle-shim dependency only; the
+  shipped binary uses its own copy.
+- The repository-only harness commands are behind the `dev-tools` feature and
+  are not compiled by default. `skills` remains a normal user-facing command.
+- The `meta_oxide` fork is embedded at `rust/core/src/meta_oxide/` as a private
+  module, retaining the MIT/Apache-2.0 notices. This removes the path-only
+  dependency and lets `cargo package` verify a self-contained tarball. The
+  standalone `vendor/meta_oxide` copy is removed; the module is the source of
+  truth.
+- The package name remains `gossamer-web` because `gossamer` is taken. The
+  internal library name, binary names, CLI contract, MCP schema, and Python
+  wheel contract are unchanged.
+- `rust/browser-sidecar` remains a separate optional crate and is not part of
+  the `gossamer-web` package or its default feature set.
