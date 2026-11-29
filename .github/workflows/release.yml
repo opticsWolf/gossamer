@@ -124,13 +124,15 @@ jobs:
           manylinux: auto
           before-script-linux: |
             set -euo pipefail
-            cd rust
-            rm -rf ../gossamer/_bin/*
-            mkdir -p ../gossamer/_bin
-            cargo build --release --locked -p gossamer-web \
-              --bin gossamer --bin gossamer-mcp
-            cp app/target/release/gossamer ../gossamer/_bin/
-            cp app/target/release/gossamer-mcp ../gossamer/_bin/
+            (
+              cd rust
+              rm -rf ../gossamer/_bin/*
+              mkdir -p ../gossamer/_bin
+              cargo build --release --locked -p gossamer-web \
+                --bin gossamer --bin gossamer-mcp
+              cp app/target/release/gossamer ../gossamer/_bin/
+              cp app/target/release/gossamer-mcp ../gossamer/_bin/
+            )
 
       - name: Build wheel (macOS / Windows)
         if: runner.os != 'Linux'
