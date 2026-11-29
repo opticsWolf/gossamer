@@ -20,6 +20,8 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   and ranges). A hardening probe fails closed if that guard is not active.
 - Automatic browser escalation remains default-off (ADR-019); explicit
   `browser` / `browser-first` use is still opt-in.
+- Published as GitHub release `browser-sidecar-v0.2.2`, PyPI wheels for the
+  three supported platforms, and crates.io `gossamer-browser 0.2.2`.
 
 ## [0.12.0] — Rust CLI and MCP binaries in the Python wheel (2026-11-29)
 

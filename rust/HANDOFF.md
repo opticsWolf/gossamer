@@ -233,7 +233,7 @@ steps that only the user can perform.
   published on crates.io with `cargo-binstall` metadata; raw assets use Rust
   target-triple names, and `Publish crate` publishes the source crate
   separately after the tag release.
-- Sidecar `0.2.2` adds the SSRF guard: an authenticated loopback CONNECT
+- Sidecar `0.2.2` (released 2026-11-29) adds the SSRF guard: an authenticated loopback CONNECT
   proxy validates every target address/DNS answer, pins the connect IP, allows
   only ports 80/443, disables HTTP/3, and rejects an inherited
   `BROWSER_OXIDE_PROXY`. WebSocket, WebTransport, WebRTC, EventSource/SSE, and
