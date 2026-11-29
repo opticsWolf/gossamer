@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -34,8 +34,22 @@ jobs:
         if: inputs.package == 'gossamer-browser'
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm clang libclang-dev llvm-dev cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
-          echo "LIBCLANG_PATH=$(llvm-config --libdir)" >> "$GITHUB_ENV"
+          sudo apt-get install -y nasm clang-15 libclang-15-dev llvm-15 lld-15 cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(llvm-config-15 --libdir)" >> "$GITHUB_ENV"
+
+      - name: Cache browser build
+        if: inputs.package == 'gossamer-browser'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/browser-sidecar/target
+          key: ${{ runner.os }}-browser-sidecar-v2-clang15-${{ hashFiles('rust/browser-sidecar/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-browser-sidecar-v2-clang15-
 
       - name: Publish gossamer-web
         if: inputs.package == 'gossamer-web'
