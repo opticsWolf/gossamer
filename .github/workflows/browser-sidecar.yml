@@ -206,23 +206,10 @@ jobs:
           if "proxy CONNECT denied" not in payload.get("error", ""):
               raise SystemExit(f"missing proxy denial: {payload}")
 
-          try:
-              rendered = subprocess.run(
-                  [str(exe)],
-                  input=json.dumps({"url": "https://example.com/", "max_iterations": 2}),
-                  text=True,
-                  capture_output=True,
-                  timeout=120,
-              )
-              public = json.loads(rendered.stdout.strip().splitlines()[-1])
-              if rendered.returncode != 0 or public.get("ok") is not True:
-                  print(f"public render smoke warning: {rendered.stdout} {rendered.stderr}")
-              else:
-                  print("public render smoke OK")
-          except Exception as error:
-              # Network availability is not a packaging property; the hard
-              # assertions above already exercise the executable and SSRF path.
-              print(f"public render smoke warning: {error}")
+          # Public rendering is covered by the opt-in live integration suite;
+          # keep this packaging gate limited to the executable, version
+          # handshake, and deterministic SSRF rejection. Rendering a public
+          # page here adds memory/network variance to every matrix leg.
           print(f"sidecar wheel smoke OK: {version}")
           PY
 
