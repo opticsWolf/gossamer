@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             name: Linux x86_64
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
@@ -54,8 +54,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm clang libclang-dev llvm-dev cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
-          echo "LIBCLANG_PATH=$(llvm-config --libdir)" >> "$GITHUB_ENV"
+          # Match the release runner (glibc 2.35) and use clang 15 because
+          # Ubuntu 22.04's default clang 14 fails Skia's C++20 ranges code.
+          sudo apt-get install -y nasm clang-15 libclang-15-dev llvm-15 lld-15 cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(llvm-config-15 --libdir)" >> "$GITHUB_ENV"
 
       - name: Install native build dependencies (Windows)
         if: runner.os == 'Windows'

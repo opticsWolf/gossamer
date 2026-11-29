@@ -369,8 +369,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm clang libclang-dev llvm-dev cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
-          echo "LIBCLANG_PATH=$(llvm-config --libdir)" >> "$GITHUB_ENV"
+          # Ubuntu 22.04's clang 14 cannot compile Skia's C++20 ranges code;
+          # clang 15 keeps the glibc 2.35 runner while fixing the build.
+          sudo apt-get install -y nasm clang-15 libclang-15-dev llvm-15 lld-15 cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(llvm-config-15 --libdir)" >> "$GITHUB_ENV"
 
       - name: Install native build dependencies (Windows)
         if: runner.os == 'Windows'
