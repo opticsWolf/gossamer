@@ -42,11 +42,11 @@ def test_inherited_browser_proxy_fails_closed(live, monkeypatch):
     _require_sidecar()
     monkeypatch.setenv("BROWSER_OXIDE_PROXY", "http://127.0.0.1:9")
     with pytest.raises(iso.BrowserRenderError) as error:
-        iso.render_browser_html("https://example.com/", max_iterations=2)
+        iso.render_browser_html("https://news.ycombinator.com/", max_iterations=2)
     assert "proxy" in str(error.value).lower()
 
 
 def test_public_page_renders(live):
     _require_sidecar()
-    html = iso.render_browser_html("https://example.com/", max_iterations=2)
+    html = iso.render_browser_html("https://news.ycombinator.com/", max_iterations=2)
     assert "<html" in html.lower()

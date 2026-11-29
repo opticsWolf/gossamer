@@ -229,7 +229,7 @@ steps that only the user can perform.
   x86_64, Windows x86_64, and macOS arm64 artifacts on `dev_rustify` and manual
   dispatch. The combined `Release` workflow handles `browser-sidecar-v*` tags:
   it publishes `gossamer-browser` platform wheels to PyPI and attaches the
-  wheels plus raw binaries to the GitHub release. Sidecar `0.2.1` is also
+  wheels plus raw binaries to the GitHub release. Sidecar releases through `0.2.3` are also
   published on crates.io with `cargo-binstall` metadata; raw assets use Rust
   target-triple names, and `Publish crate` publishes the source crate
   separately after the tag release.
@@ -240,10 +240,11 @@ steps that only the user can perform.
   iframes are disabled because the current engine bypasses HTTP proxies through
   them; DOM frame-insertion sinks are also blocked, and a hardening probe fails
   closed. Automatic escalation remains default-off (ADR-019/020).
-- Sidecar `0.2.3` adds the protocol version handshake: every JSON response
-  carries `sidecar_version` and `gossamer-browser --version` prints the bare
-  version. Rust and Python parents require `>= 0.2.3` (ADR-025).
-- `gossamer-web` 0.13.0 moves the Python `[browser]` extra from
+- Sidecar `0.2.3` (released 2026-11-29) adds the protocol version handshake:
+  every JSON response carries `sidecar_version` and
+  `gossamer-browser --version` prints the bare version. Rust and Python
+  parents require `>= 0.2.3` (ADR-025).
+- `gossamer-web` 0.13.0 (released 2026-11-29) moves the Python `[browser]` extra from
   `browser-oxide` to the platform `gossamer-browser` wheel. The old
   `browser_worker.py` is deleted; `browser_isolation.py` is now a one-shot
   JSON client for the same executable the Rust CLI uses. A new
@@ -254,7 +255,7 @@ steps that only the user can perform.
 
 Unit 3 of the post-lift port is done: `gossamer::service::fetch` owns the
 deterministic FetchService kernels and `rust/fetch-service-rs` is enabled
-(25/25 cases, gate passed, 0.62x bench, suite 11412/36 skipped). Transport and
+(25/25 cases, gate passed, 0.62x bench, suite 11498/44 skipped). Transport and
 batch orchestration remain Python; browser rendering now goes through the
 standalone sidecar.
 
@@ -268,19 +269,19 @@ API (ADR-026). No provider HTTP transport remains Python-only.
 
 Unit 2 of the post-lift port is done: `gossamer::documents` owns the payload
 helpers and `rust/documents-rs` is enabled (10/10 cases, gate passed, 0.39x
-bench, suite 11404/36 skipped). Next unit is `service::fetch` per
-`rust/PORT.md`.
+bench, suite 11404/36 skipped). The following `service::fetch` unit is also complete.
 
 Unit 1 of the post-lift port is done: `gossamer::config` owns env/config resolution
 and `rust/config-rs` is enabled over `gossamer/env.py` + `gossamer/settings.py`
-(24/24 cases, gate passed, 0.96x bench, suite 11397/36 skipped). Next unit is the
-`documents` payload schema per `rust/PORT.md`.
+(24/24 cases, gate passed, 0.96x bench, suite 11397/36 skipped). The following `documents` payload unit is also complete.
 
 Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI contract, and lift are done. Replay is 43/43 with 0% fallback and no fallback path.
 
 ## Skill to load next
 
-Publish `browser-sidecar-v0.2.3` first, then release `v0.13.0` and verify
-`pip install "gossamer-web[browser]"` in a clean venv (the extra must resolve
-the 0.2.3 wheel). `rust/cutover.sh` remains the source-checkout path; the
+Release acceptance for 0.13.0 is complete: the sidecar 0.2.3 wheel, the
+parent wheel extra, and both crates.io crates are published. Remaining work is
+hardening (advisory triage, live security suite, macOS notarization decision)
+and the explicitly deferred items in `REMAINING_PORT_PLAN.md`; there is no
+scheduled parity unit. `rust/cutover.sh` remains the source-checkout path; the
 release workflow performs the equivalent clean-install acceptance gate.

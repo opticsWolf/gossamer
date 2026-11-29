@@ -178,7 +178,8 @@ the claims. Check them against each other at every checkpoint.
 - Unit 1 (`gossamer/env.py` + `gossamer/settings.py`) ported to `gossamer::config`
   and enabled through `rust/config-rs`: 24/24 recorded cases, gate passed,
   bench 0.96x, Python suite 11397 passed / 36 skipped.
-- Next units: `documents` payload schema, `service::fetch`, `service::search`/`providers`.
+- Completed after this checkpoint: `documents` payload schema, `service::fetch`,
+  and `service::search`/`providers` (ADR-026).
 
 ## Checkpoint 12 — documents payload schema (2026-11-23)
 
@@ -186,8 +187,7 @@ the claims. Check them against each other at every checkpoint.
   and enabled `rust/documents-rs` over `gossamer/structured_parser.py` and
   `gossamer/models.py`: 10/10 recorded cases, gate passed, bench 0.39x.
   Pydantic classes and binary extractors stay in Python.
-- Next unit: `service::fetch` (`FetchService`), which now has a stable payload
-  schema to emit.
+- The following `service::fetch` unit is also complete; see Checkpoint 13.
 
 ## Checkpoint 13 — service::fetch kernels (2026-11-23)
 
@@ -220,7 +220,7 @@ the claims. Check them against each other at every checkpoint.
 
 - Minimum supported Rust version and packaging targets beyond Windows 11 / Linux x86_64.
 - Exact crate choices for each `unknown` runtime dependency (research-derived; round 2).
-- U11 wrapper retirement is not scheduled: `v0.12.0` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
+- U11 wrapper retirement is not scheduled: `v0.13.0` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
 - Whether `benchmarks.py` becomes a Rust subcommand or stays a standalone binary.
 
 ## Checkpoints

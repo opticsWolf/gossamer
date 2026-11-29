@@ -62,8 +62,8 @@ does this automatically):
 cd rust
 cargo build --release --locked -p gossamer-web --bin gossamer --bin gossamer-mcp
 mkdir -p ../gossamer/_bin
-cp app/target/release/gossamer ../gossamer/_bin/
-cp app/target/release/gossamer-mcp ../gossamer/_bin/
+cp target/release/gossamer ../gossamer/_bin/
+cp target/release/gossamer-mcp ../gossamer/_bin/
 cd ..
 maturin build --release --out dist
 python -m venv /tmp/gossamer-accept

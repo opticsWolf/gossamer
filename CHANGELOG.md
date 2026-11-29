@@ -4,7 +4,7 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
-## [0.13.0] — Python API uses the hardened browser sidecar (2026-11-29)
+## [0.13.0] — hardened browser sidecar and Rust search-provider parity (2026-11-29)
 
 - **Python browser extra switched to the sidecar:** `gossamer-web[browser]`
   now depends on `gossamer-browser>=0.2.3` with platform markers for Linux
