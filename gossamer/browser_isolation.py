@@ -1,29 +1,27 @@
-"""Out-of-process rendering for the optional ``browser_oxide`` engine.
+"""Optional subprocess client for the ``gossamer-browser`` sidecar.
 
-``browser_oxide`` is a native Rust extension. On some cold renders it aborts
-the process (``SIGABRT`` on POSIX, ``0xC0000409`` /
-``STATUS_STACK_BUFFER_OVERRUN`` on Windows) after V8's deadline watcher fires
-``terminate_execution``. Python cannot catch a native abort, so an in-process
-render can kill the CLI or MCP server before any ``except`` runs.
+The sidecar embeds ``browser_oxide`` and owns browser egress: it starts an
+authenticated loopback CONNECT proxy, validates every target address, and
+disables proxy-bypassing transports (WebSocket/SSE/WebRTC/iframes).  This
+module only starts the one-shot executable, passes the JSON request, and
+turns its output into the existing :class:`BrowserRenderError` contract.
 
-This module runs every render in a short-lived child process
-(:mod:`gossamer.browser_worker`). The parent enforces a wall-clock timeout and
-turns a crash, timeout, challenge, or malformed worker response into a normal
-:class:`BrowserRenderError`. ``browser-first`` callers can then fall back to
-the static Rust fetch; every caller gets an ordinary exception instead of a
-dead process.
+The Rust CLI/MCP uses the same executable.  Discovery order:
+
+1. ``GOSSAMER_BROWSER_SIDECAR`` (a file path or a command on ``PATH``)
+2. the directory containing the running Python interpreter
+3. ``PATH``
 
 Environment
 -----------
-``GOSSAMER_BROWSER_ISOLATION``
-    ``1`` (default) runs renders out of process. Set ``0`` only for debugging;
-    in-process rendering restores the native-abort risk.
 ``GOSSAMER_BROWSER_TIMEOUT``
-    Per-render worker timeout in seconds. Default ``45`` (the engine's own
-    build budget is 25s). Values below 5s are clamped up.
-
-The optional ``BrowserOxideSearchProvider`` uses the same worker unless
-isolation is disabled, so a search-page crash cannot kill the host either.
+    Per-render sidecar timeout in seconds. Default ``45``; values below 5s
+    are clamped up.
+``GOSSAMER_BROWSER_PROFILE``
+    Sidecar browser profile. Default ``chrome`` (platform-specific preset).
+``GOSSAMER_BROWSER_ISOLATION``
+    Accepted for backwards compatibility but ignored: the sidecar is always
+    a child process. It no longer selects in-process rendering.
 """
 
 from __future__ import annotations
@@ -32,22 +30,24 @@ import json
 import logging
 import math
 import os
+import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Optional
 
-from gossamer.env import getenv, getenv_bool
+from gossamer.env import getenv
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_SECONDS = 45.0
 _MIN_TIMEOUT_SECONDS = 5.0
-_WORKER_PATH = Path(__file__).with_name("browser_worker.py")
+_MIN_SIDECAR_VERSION = (0, 2, 3)
+_MIN_SIDECAR_VERSION_TEXT = "0.2.3"
+_SIDECAR_NAME = "gossamer-browser"
 
-# Windows NTSTATUS values seen from native aborts. 0xC0000409 is what
-# browser_oxide 0.1.x returns on the example.com cold-render abort.
+# Windows NTSTATUS values that may appear if an older/third-party renderer
+# crashes. The sidecar's own handled failures are JSON.
 _WINDOWS_EXIT_NAMES = {
     0xC0000409: "STATUS_STACK_BUFFER_OVERRUN",
     0xC0000005: "STATUS_ACCESS_VIOLATION",
@@ -75,22 +75,63 @@ class BrowserRenderError(RuntimeError):
         self.stderr = stderr
 
 
-def browser_isolation_enabled() -> bool:
-    """Whether browser renders should run in a child process.
+def _executable_names() -> tuple[str, ...]:
+    if sys.platform == "win32":
+        return (f"{_SIDECAR_NAME}.exe", _SIDECAR_NAME)
+    return (_SIDECAR_NAME,)
 
-    Frozen executables (PyInstaller et al.) may not ship the worker script,
-    so they keep the legacy in-process path. A missing worker file also
-    falls back with a warning rather than failing every render.
-    """
-    if getattr(sys, "frozen", False):
-        return False
-    if not _WORKER_PATH.is_file():
+
+def _existing_path(value: str) -> Optional[Path]:
+    if not value.strip():
+        return None
+    path = Path(value).expanduser()
+    if path.is_file():
+        return path
+    if path.parent == Path("."):
+        found = shutil.which(value)
+        return Path(found) if found else None
+    return None
+
+
+def sidecar_path() -> Optional[Path]:
+    """Locate the ``gossamer-browser`` executable, if installed."""
+    env_value = getenv("GOSSAMER_BROWSER_SIDECAR", None)
+    if env_value:
+        explicit = _existing_path(env_value)
+        if explicit is not None:
+            return explicit
         logger.warning(
-            "browser worker %s is missing; rendering browser_oxide in-process",
-            _WORKER_PATH,
+            "GOSSAMER_BROWSER_SIDECAR=%r does not name a file or command",
+            env_value,
         )
-        return False
-    return getenv_bool("GOSSAMER_BROWSER_ISOLATION", True)
+
+    interpreter_dir = Path(sys.executable).resolve().parent
+    for name in _executable_names():
+        candidate = interpreter_dir / name
+        if candidate.is_file():
+            return candidate
+
+    package_dir = Path(__file__).resolve().parent
+    for name in _executable_names():
+        candidate = package_dir / "_bin" / name
+        if candidate.is_file():
+            return candidate
+
+    for name in _executable_names():
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
+
+
+def sidecar_available() -> bool:
+    """True when the hardened sidecar executable is discoverable."""
+    return sidecar_path() is not None
+
+
+def browser_isolation_enabled() -> bool:
+    """Compatibility alias: rendering is always out of process now."""
+    return sidecar_available()
 
 
 def browser_timeout_seconds() -> float:
@@ -124,23 +165,6 @@ def browser_timeout_seconds() -> float:
     return value
 
 
-def _worker_env() -> dict:
-    """Environment for the child: inherit the parent's, add the repo root.
-
-    The worker itself does not import ``gossamer``, but keeping the package
-    root on ``PYTHONPATH`` makes development checkouts (where the package is
-    not installed into site-packages) behave like installed wheels.
-    """
-    env = os.environ.copy()
-    package_root = str(Path(__file__).resolve().parent.parent)
-    existing = env.get("PYTHONPATH")
-    env["PYTHONPATH"] = (
-        package_root if not existing else package_root + os.pathsep + existing
-    )
-    env.setdefault("PYTHONIOENCODING", "utf-8")
-    return env
-
-
 def _format_exit_code(code: Optional[int]) -> str:
     if code is None:
         return "unknown"
@@ -155,7 +179,7 @@ def _format_exit_code(code: Optional[int]) -> str:
 
 
 def _stderr_tail(stderr: str, limit: int = 1200) -> str:
-    """Pick the most informative stderr line from a crashed worker."""
+    """Pick the most informative stderr line from a crashed sidecar."""
     lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
     lines = [
         line
@@ -183,7 +207,7 @@ def _stderr_tail(stderr: str, limit: int = 1200) -> str:
 
 
 def _parse_status(stdout: str) -> Optional[dict]:
-    """Return the last JSON object printed by the worker, if any."""
+    """Return the last JSON object printed by the sidecar, if any."""
     for line in reversed((stdout or "").splitlines()):
         line = line.strip()
         if not line.startswith("{"):
@@ -197,135 +221,154 @@ def _parse_status(stdout: str) -> Optional[dict]:
     return None
 
 
+def _version_tuple(value: str) -> Optional[tuple[int, int, int]]:
+    core = value.split("-", 1)[0].split("+", 1)[0]
+    parts = core.split(".")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        values = [int(part) for part in parts]
+    except ValueError:
+        return None
+    while len(values) < 3:
+        values.append(0)
+    return values[0], values[1], values[2]
+
+
+def _check_version(payload: dict, binary: Path) -> None:
+    version = payload.get("sidecar_version")
+    if not isinstance(version, str):
+        raise BrowserRenderError(
+            "gossamer-browser is too old; install "
+            f"gossamer-browser>={_MIN_SIDECAR_VERSION_TEXT} "
+            "(pip install -U gossamer-browser or cargo binstall gossamer-browser)"
+        )
+    parsed = _version_tuple(version)
+    if parsed is None or parsed < _MIN_SIDECAR_VERSION:
+        raise BrowserRenderError(
+            f"gossamer-browser {version} at {binary} is too old; install "
+            f">={_MIN_SIDECAR_VERSION_TEXT} "
+            "(pip install -U gossamer-browser or cargo binstall gossamer-browser)"
+        )
+
+
+def _request_json(url: str, max_iterations: int, profile: str) -> str:
+    return json.dumps(
+        {
+            "url": url,
+            "profile": profile,
+            "max_iterations": max_iterations,
+        },
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
+
+
 def render_browser_html(
     url: str,
     *,
     max_iterations: int = 5,
-    profile: str = "chrome",
+    profile: Optional[str] = None,
     timeout: Optional[float] = None,
 ) -> str:
-    """Render *url* with browser_oxide and return the HTML.
+    """Render *url* through the ``gossamer-browser`` sidecar.
 
-    Raises :class:`BrowserRenderError` for a native crash, timeout, challenge,
-    missing package, or empty render. In-process mode is used only when
-    isolation is disabled or unavailable (frozen executable / missing worker).
+    Raises :class:`BrowserRenderError` for a missing/old sidecar, timeout,
+    native crash, challenge, malformed response, or empty render.
     """
-    if not browser_isolation_enabled():
-        return _render_in_process(url, max_iterations, profile)
+    binary = sidecar_path()
+    if binary is None:
+        raise BrowserRenderError(
+            "gossamer-browser is not installed; install it with "
+            "pip install gossamer-browser, gossamer-browser-install, or "
+            "cargo binstall gossamer-browser"
+        )
 
-    timeout = browser_timeout_seconds() if timeout is None else float(timeout)
-    if not math.isfinite(timeout):
-        timeout = DEFAULT_TIMEOUT_SECONDS
-    elif timeout < _MIN_TIMEOUT_SECONDS:
-        timeout = _MIN_TIMEOUT_SECONDS
+    resolved_profile = profile or getenv("GOSSAMER_BROWSER_PROFILE", "chrome") or "chrome"
+    resolved_timeout = (
+        browser_timeout_seconds() if timeout is None else float(timeout)
+    )
+    if not math.isfinite(resolved_timeout):
+        resolved_timeout = DEFAULT_TIMEOUT_SECONDS
+    elif resolved_timeout < _MIN_TIMEOUT_SECONDS:
+        resolved_timeout = _MIN_TIMEOUT_SECONDS
 
-    with tempfile.TemporaryDirectory(prefix="gossamer-browser-") as tmpdir:
-        out_path = Path(tmpdir) / "page.html"
-        cmd = [
-            sys.executable,
-            str(_WORKER_PATH),
-            url,
-            "--out",
-            str(out_path),
-            "--max-iterations",
-            str(max_iterations),
-            "--profile",
-            profile,
-        ]
-        try:
-            proc = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=_worker_env(),
-                # Avoid flashing a console window on Windows. Zero is a
-                # no-op on POSIX.
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        except subprocess.TimeoutExpired as exc:
-            logger.warning(
-                "browser_oxide worker timed out after %.1fs for %s",
-                timeout,
-                url,
-            )
-            raise BrowserRenderError(
-                f"browser_oxide render timed out after {timeout:g}s for {url}"
-            ) from exc
-        except OSError as exc:
-            raise BrowserRenderError(
-                f"could not start browser_oxide worker for {url}: {exc}"
-            ) from exc
-
-        stderr = proc.stderr or ""
-        payload = _parse_status(proc.stdout or "")
-        if proc.returncode != 0:
-            tail = _stderr_tail(stderr)
-            logger.warning(
-                "browser_oxide worker crashed for %s (exit %s): %s",
-                url,
-                _format_exit_code(proc.returncode),
-                tail or "(no stderr)",
-            )
-            detail = f": {tail}" if tail else ""
-            raise BrowserRenderError(
-                "browser_oxide worker crashed for "
-                f"{url} (exit {_format_exit_code(proc.returncode)}){detail}",
-                exit_code=proc.returncode,
-                stderr=stderr,
-            )
-        if payload is None:
-            tail = _stderr_tail(stderr)
-            detail = f": {tail}" if tail else ""
-            raise BrowserRenderError(
-                f"browser_oxide worker returned no status for {url}{detail}",
-                exit_code=proc.returncode,
-                stderr=stderr,
-            )
-        if not payload.get("ok"):
-            message = str(
-                payload.get("error") or f"browser_oxide render failed for {url}"
-            )
-            raise BrowserRenderError(
-                message,
-                exit_code=proc.returncode,
-                stderr=stderr,
-            )
-        try:
-            html = out_path.read_text(encoding="utf-8")
-        except OSError as exc:
-            raise BrowserRenderError(
-                f"browser_oxide worker did not write HTML for {url}: {exc}",
-                exit_code=proc.returncode,
-                stderr=stderr,
-            ) from exc
-        if not html:
-            raise BrowserRenderError(
-                f"browser_oxide worker wrote empty HTML for {url}",
-                exit_code=proc.returncode,
-                stderr=stderr,
-            )
-        return html
-
-
-def _render_in_process(
-    url: str,
-    max_iterations: int = 5,
-    profile: str = "chrome",
-) -> str:
-    """Legacy in-process render; used only when isolation is disabled."""
-    import browser_oxide
-
-    profile_factory = getattr(browser_oxide.Profile, profile)
-    browser = browser_oxide.Browser(profile=profile_factory())
+    request = _request_json(url, max_iterations, resolved_profile)
     try:
-        page = browser.navigate(url, max_iterations=max_iterations)
-        if page.is_challenge:
-            raise BrowserRenderError(
-                f"Anti-bot challenge detected ({page.verdict}) for {url}"
+        proc = subprocess.run(
+            [str(binary)],
+            input=request,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=resolved_timeout,
+            env=os.environ.copy(),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired as exc:
+        logger.warning(
+            "gossamer-browser sidecar timed out after %.1fs for %s",
+            resolved_timeout,
+            url,
+        )
+        raise BrowserRenderError(
+            f"gossamer-browser render timed out after {resolved_timeout:g}s for {url}"
+        ) from exc
+    except OSError as exc:
+        raise BrowserRenderError(
+            f"could not start gossamer-browser for {url}: {exc}"
+        ) from exc
+
+    stderr = proc.stderr or ""
+    payload = _parse_status(proc.stdout or "")
+    if proc.returncode != 0:
+        # The sidecar reports handled failures (challenge, SSRF denial,
+        # invalid request, security error) as JSON on stdout with exit 1.
+        if payload is not None and payload.get("ok") is False:
+            _check_version(payload, binary)
+            message = str(
+                payload.get("error")
+                or f"gossamer-browser render failed for {url}"
             )
-        return page.html
-    finally:
-        browser.close()
+            raise BrowserRenderError(
+                message, exit_code=proc.returncode, stderr=stderr
+            )
+        tail = _stderr_tail(stderr)
+        logger.warning(
+            "gossamer-browser crashed for %s (exit %s): %s",
+            url,
+            _format_exit_code(proc.returncode),
+            tail or "(no stderr)",
+        )
+        detail = f": {tail}" if tail else ""
+        raise BrowserRenderError(
+            "gossamer-browser crashed for "
+            f"{url} (exit {_format_exit_code(proc.returncode)}){detail}",
+            exit_code=proc.returncode,
+            stderr=stderr,
+        )
+    if payload is None:
+        tail = _stderr_tail(stderr)
+        detail = f": {tail}" if tail else ""
+        raise BrowserRenderError(
+            f"gossamer-browser returned no status for {url}{detail}",
+            exit_code=proc.returncode,
+            stderr=stderr,
+        )
+
+    _check_version(payload, binary)
+    if not payload.get("ok"):
+        message = str(
+            payload.get("error") or f"gossamer-browser render failed for {url}"
+        )
+        raise BrowserRenderError(message, exit_code=proc.returncode, stderr=stderr)
+
+    html = payload.get("html")
+    if not isinstance(html, str) or not html:
+        raise BrowserRenderError(
+            f"gossamer-browser returned no HTML for {url}",
+            exit_code=proc.returncode,
+            stderr=stderr,
+        )
+    return html

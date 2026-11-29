@@ -35,7 +35,7 @@ executables and the in-process `gossamer._core` PyO3 extension. Details:
 ## Features
 
 - **Zero API Keys**: DuckDuckGo plus 20+ keyless domain adapters (OpenAlex, Eurostat, Bundesbank, HUDOC, …)
-- **Multi-Provider Search**: Google, Bing, Exa alongside DuckDuckGo with failover or merged results, plus an optional `browser_oxide` stealth engine (`provider="browser"`)
+- **Multi-Provider Search**: Google, Bing, Exa alongside DuckDuckGo with failover or merged results, plus an optional hardened `gossamer-browser` stealth engine (`provider="browser"`)
 - **Domain Providers**: `research_by_category` classifies queries (incl. German/EU terms like *Leitzins*, *BVerfG*, *HICP*) into scholarly / legal / patent / financial / geo — keyless-first
 - **Patent Providers**: EPO OPS, KIPRIS, PatentsView, Lens (all key-gated, fail fast with the exact variable name; Lens aggregates WO/EP/DE/CN/US, trial is non-commercial/academic) + keyless Google Patents number lookup
 - **Documents**: PDF/DOCX/XLSX/PPTX plus legacy DOC/XLS/PPT/XLSB (office-oxide ≥ 0.1.16) plus TXT/MD/CSV/JSON/XML/feeds; tables render as markdown by default; `store=True, include_images=True` saves PDF figures; scholarly extraction prefers publisher JATS XML (EuropePMC, then PLOS, via the in-house `_core` JATS kernel, fused math + `\tag{}` displays) when the source is DOI-resolvable (`prefer_jats`, default on)
@@ -58,6 +58,9 @@ executables and the in-process `gossamer._core` PyO3 extension. Details:
 ```bash
 pip install gossamer-web
 
+# Optional JS rendering; installs the sidecar on supported platforms.
+pip install "gossamer-web[browser]"    # or run: gossamer-browser-install
+
 gossamer --help          # Rust CLI
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' | gossamer-mcp
 python -c "import gossamer; print(gossamer.__version__)"
@@ -69,11 +72,13 @@ python -c "import gossamer; print(gossamer.__version__)"
 git clone https://github.com/opticsWolf/gossamer && cd gossamer
 pip install -r requirements.txt
 maturin develop --release
-# Optional Python API browser extra for JS-heavy pages
-# (`use_smart="browser"`). Windows/macOS only — no Linux wheels exist,
-# so this stays an extra (never a hard dependency) and static fetch
-# remains the default.
+# Optional hardened browser sidecar for JS-heavy pages
+# (`use_smart="browser"`). The extra installs the platform wheel on
+# Linux x86_64, Windows x86_64, and macOS arm64; elsewhere use the
+# installer or keep the static fetch path.
 pip install -e ".[browser]"
+# No wheel for this platform? Download the matching sidecar binary:
+# gossamer-browser-install
 ```
 
 The released wheel is what bundles `gossamer` and `gossamer-mcp` in
@@ -92,12 +97,15 @@ cargo install gossamer-web            # installs gossamer and gossamer-mcp
 cargo install gossamer-web --features dev-tools  # adds repo harness commands
 ```
 
-The optional browser renderer is a separate binary. `cargo-binstall` downloads
-the prebuilt target-triple asset; `cargo install` builds browser_oxide locally
-and needs the native toolchain described in `rust/browser-sidecar/README.md`:
+The optional browser renderer is a separate binary, version 0.2.3 or newer.
+`cargo-binstall` downloads the prebuilt target-triple asset; `cargo install`
+builds browser_oxide locally and needs the native toolchain described in
+`rust/browser-sidecar/README.md`:
 
 ```bash
 cargo binstall gossamer-browser
+# Python users: pip install gossamer-browser
+# or: gossamer-browser-install
 # or: cargo install gossamer-browser
 ```
 
@@ -193,37 +201,36 @@ MCP exposes the same parameter: `inspect_html_page(use_smart=...)`,
 `"fetch_mode"`.
 
 `provider="browser"` is a separate stealth *search* engine (DuckDuckGo's
-HTML endpoint rendered in browser_oxide); it needs the same extra and is
-slower than DDG's plain HTTP path. It is registered last in the default
-failover order, so it only answers when the other configured engines fail
-(or when selected explicitly).
+HTML endpoint rendered in the `gossamer-browser` sidecar); it needs the same
+sidecar and is slower than DDG's plain HTTP path. It is registered last in
+the default failover order, so it only answers when the other configured
+engines fail (or when selected explicitly).
 
 Notes:
 
 - Install the Python API's optional extra with `pip install -e ".[browser]"`
-  (Windows/macOS; the upstream package has no Linux wheels). Without it,
+  (Linux x86_64, Windows x86_64, macOS arm64) or install the standalone
+  sidecar with `pip install gossamer-browser` / `gossamer-browser-install` /
+  `cargo binstall gossamer-browser`. Without a sidecar of 0.2.3 or newer,
   `auto` never renders, `browser` falls back to static, and an explicit
   global `browser` mode raises a clear missing-dependency error.
-- The Rust CLI/MCP uses the separate `gossamer-browser` sidecar when it is
-  installed (crates.io/PyPI `gossamer-browser`) and otherwise uses static
-  fetching. That sidecar is released independently; the `[browser]` extra
-  above belongs to the Python API.
+- The Rust CLI/MCP and the Python API use the same `gossamer-browser`
+  sidecar. It is released independently; the sidecar version handshake
+  rejects pre-0.2.3 binaries that lack the hardened protocol.
 - Browser batches are sequential and much slower than the static Rust batch.
 - A cached page is reused only when its render strategy satisfies the
   request. An explicit `browser`/`static` request bypasses an incompatible
   cache entry; `auto` accepts any. The result's `fetch_method` is `static`,
   `browser`, or `stealth-fallback` (auto fallback).
 - Bot walls (Cloudflare challenges, CAPTCHAs) are not bypassed.
-- Browser renders run in a short-lived child process by default. A native
-  `browser_oxide` abort (e.g. the V8 deadline / 64 GiB allocation failure on
-  `example.com`) or hang becomes a normal fetch error: `browser-first` falls
-  back to static, other browser strategies return an error, and the CLI/MCP
-  server stays alive.
-  Tune the per-render timeout with `GOSSAMER_BROWSER_TIMEOUT` (default 45s).
-  `GOSSAMER_BROWSER_ISOLATION=0` restores in-process rendering for debugging
-  and also restores the host-abort risk. Details and the upstream repro:
+- Browser renders always run in the short-lived `gossamer-browser` child
+  process. A sidecar crash (e.g. the historical V8 deadline / 64 GiB
+  allocation failure on `example.com`) or hang becomes a normal fetch error:
+  `browser-first` falls back to static, other browser strategies return an
+  error, and the CLI/MCP server stays alive. Tune the per-render timeout
+  with `GOSSAMER_BROWSER_TIMEOUT` (default 45s). Evidence:
   [`docs/browser_oxide_crash.md`](docs/browser_oxide_crash.md).
-- The Rust sidecar (0.2.2+) enforces an SSRF-safe egress proxy: every HTTP/HTTPS target
+- The sidecar (0.2.3+) enforces an SSRF-safe egress proxy: every HTTP/HTTPS target
   is resolved and checked against private/loopback/link-local/metadata ranges,
   the connect is pinned to the validated IP, and only ports 80/443 are allowed.
   HTTP/3, WebSocket, WebRTC, WebTransport, EventSource/SSE, and iframes are

@@ -70,6 +70,9 @@ The sidecar is also published as a platform wheel:
 
 ```bash
 pip install gossamer-browser
+# or download the raw GitHub release binary and verify it:
+gossamer-browser-install --dry-run
+gossamer-browser-install
 ```
 
 The wheel installs the `gossamer-browser` console script plus the bundled
@@ -98,29 +101,37 @@ Request:
   platform default.
 - `max_iterations` is clamped to `1..=20` (default `5`).
 
+Every response also includes the sidecar's own version. A parent that sees a
+missing `sidecar_version` (or one older than `0.2.3`) must reject the
+response; this prevents a stale binary on `PATH` from silently using the
+pre-SSRF protocol.
+
 Success (`exit 0`):
 
 ```json
-{"ok": true, "url": "https://example.com/", "title": "Example", "html": "<html>…", "html_chars": 1234, "verdict": "Pass"}
+{"ok": true, "sidecar_version": "0.2.3", "url": "https://example.com/", "title": "Example", "html": "<html>…", "html_chars": 1234, "verdict": "Pass"}
 ```
 
 Handled failure (`exit 1`):
 
 ```json
-{"ok": false, "error": "Anti-bot challenge detected (EdgeBlock)", "error_type": "challenge", "verdict": "EdgeBlock"}
+{"ok": false, "sidecar_version": "0.2.3", "error": "Anti-bot challenge detected (EdgeBlock)", "error_type": "challenge", "verdict": "EdgeBlock"}
 ```
 
 Invalid request (`exit 2`):
 
 ```json
-{"ok": false, "error": "invalid request JSON: missing field `url`", "error_type": "InvalidRequest"}
+{"ok": false, "sidecar_version": "0.2.3", "error": "invalid request JSON: missing field `url`", "error_type": "InvalidRequest"}
 ```
 
 Security failure (`exit 1`):
 
 ```json
-{"ok": false, "error": "browser hardening probe failed: false", "error_type": "SecurityError"}
+{"ok": false, "sidecar_version": "0.2.3", "error": "browser hardening probe failed: false", "error_type": "SecurityError"}
 ```
+
+`gossamer-browser --version` (or `-V`) prints the bare version and exits 0;
+the installer and handshake use it.
 
 A native abort/panic has no JSON payload; the parent sees the non-zero exit
 code and stderr tail.
@@ -142,14 +153,25 @@ ad-hoc signed in CI but not notarized; if Gatekeeper quarantines a downloaded
 copy, remove the quarantine attribute (`xattr -d com.apple.quarantine
 gossamer-browser`) or build it locally.
 
+`gossamer-browser-install` supports `--version`, `--dest`, `--force`, and
+`--dry-run`; it defaults to `~/.local/bin` (or `%LOCALAPPDATA%\gossamerin`
+on Windows). Set `GOSSAMER_BROWSER_INSTALL_DIR` to change that default.
+
+`gossamer-browser-install` supports `--version`, `--dest`, `--force`, and
+`--dry-run`; it defaults to `~/.local/bin` (or `%LOCALAPPDATA%/gossamer/bin`
+on Windows). Set `GOSSAMER_BROWSER_INSTALL_DIR` to change that default.
+
 Other controls:
 
 - `GOSSAMER_BROWSER_PROFILE` (default `chrome`)
 - `GOSSAMER_BROWSER_TIMEOUT` (seconds, default `45`, floor `5`)
 
-If no renderer is found, `browser-only` keeps the legacy
-`browser_oxide is not installed` error and `browser-first` falls back to the
-static fetch. Browser escalation policy is still default-off per ADR-019.
+The parent also enforces a `0.2.3` minimum: an old sidecar response without
+`sidecar_version` is rejected with upgrade instructions. If no renderer is
+found, strict browser modes raise an actionable
+`gossamer-browser sidecar is not installed` error and `browser-first` falls
+back to the static fetch. Browser escalation policy is still default-off per
+ADR-019.
 
 ## Security boundary
 

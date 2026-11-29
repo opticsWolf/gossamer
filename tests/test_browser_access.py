@@ -111,7 +111,7 @@ class TestBrowserDependency:
     def test_missing_extra_raises_actionable_error(self, tmp_path, monkeypatch):
         tb = _toolbox(tmp_path)
         monkeypatch.setattr(fetch, "_browser_oxide_available", False)
-        with pytest.raises(RuntimeError, match="browser_oxide is not installed"):
+        with pytest.raises(RuntimeError, match="gossamer-browser sidecar is not installed"):
             tb._fetch._browser_fetch(URL)
 
 

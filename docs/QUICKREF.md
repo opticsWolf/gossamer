@@ -63,8 +63,9 @@ Keyed failures name the exact variable (`GOSSAMER_EPO_KEY`) — surface it, don'
 (`GOSSAMER_FETCH_MODE` env / `gossamer.json:fetch_mode`; CLI `--fetch-mode`)
 · `respect_robots true` · `max_response_bytes 5 MiB` · `liveness_timeout 10s`
 · `search_merge false` · `conditional_revalidation true`.
-Env-only browser knobs: `GOSSAMER_BROWSER_ISOLATION 1` (child-process render;
-`0` = in-process debug mode) · `GOSSAMER_BROWSER_TIMEOUT 45s` (floor 5s).
+Env-only browser knobs: `GOSSAMER_BROWSER_TIMEOUT 45s` (floor 5s),
+`GOSSAMER_BROWSER_PROFILE chrome`, and `GOSSAMER_BROWSER_SIDECAR` (explicit
+sidecar path/command). Renders are always out of process.
 Env `GOSSAMER_*` beats file; `STITCH_*` legacy honored.
 
 ## Paths
@@ -91,12 +92,10 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 - `store=True` writes `<stem><ext>` + `<stem>.md` under `stored_documents/` (default).
 - Tables render by default; figures need `--store --include-images`; vector-only figures have no bytes.
 - Guard is off by default (`GuardConfig(enabled=True)` + `gossamer-web[guard]` extra to arm).
-- `use_smart="browser"` / `--fetch-mode browser` needs the `gossamer-web[browser]` extra (Windows/macOS only, no Linux wheels); without it browser requests fall back to static (global `browser` mode errors clearly). Browser batches are sequential, so keep them small. An explicit `browser`/`static` request bypasses a cache entry from the other engine; `auto` accepts any.
-- The Rust CLI/MCP uses the separate `gossamer-browser` sidecar for browser rendering: `cargo binstall gossamer-browser` (or `pip install gossamer-browser`). Without it Rust falls back to static fetching.
-- Browser renders are child-process isolated by default: a native
-  `browser_oxide` abort/hang becomes `BrowserRenderError`: `browser-first`
-  falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_ISOLATION=0` is debug-only (in-process rendering can kill the host). `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).
-- Rust browser egress (sidecar 0.2.2+) is SSRF-guarded: the sidecar resolves and pins every
+- `use_smart="browser"` / `--fetch-mode browser` needs the `gossamer-web[browser]` extra (Linux x86_64, Windows x86_64, macOS arm64) or the standalone `gossamer-browser` sidecar 0.2.3+; without one browser requests fall back to static (global `browser` mode errors clearly). Browser batches are sequential, so keep them small. An explicit `browser`/`static` request bypasses a cache entry from the other engine; `auto` accepts any.
+- Install the sidecar with `pip install gossamer-browser`, `gossamer-browser-install`, or `cargo binstall gossamer-browser`. The Rust CLI/MCP and Python API share it; without it they fall back to static fetching.
+- Browser renders are sidecar-isolated: a sidecar crash/hang becomes `BrowserRenderError`; `browser-first` falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).
+- Rust browser egress (sidecar 0.2.3+) is SSRF-guarded: the sidecar resolves and pins every
   target IP, blocks private/loopback/link-local/metadata ranges, allows only
   ports 80/443, disables HTTP/3, and disables
   WebSocket/WebRTC/WebTransport/SSE and iframes. Automatic escalation remains

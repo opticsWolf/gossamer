@@ -14,7 +14,7 @@ Two layers of coverage:
   fallback) and an empty page (static returns non-text -> auto falls back).
   Each case gets a fresh toolbox + cache so nothing leaks across modes.
 
-* **Real browser_oxide (external HTTPS; slow + live-gated).** The stealth
+* **Real gossamer-browser (external HTTPS; slow + live-gated).** The sidecar
   engine verifies TLS certs and speaks HTTP/2 over TLS, so it cannot reach
   a self-signed local server; we exercise it against ``https://news.ycombinator.com/``
   instead to prove the real engine is wired through the dispatch. These
@@ -255,14 +255,14 @@ def real_browser():
 class TestRealBrowserLive:
     def test_browser_mode_uses_real_engine(self, real_browser):
         if not real_browser:
-            pytest.skip("real browser_oxide unavailable (no network / engine)")
+            pytest.skip("gossamer-browser sidecar unavailable (no network / engine)")
         r = json.loads(make("browser").inspect_html_page("https://news.ycombinator.com/"))
         assert r["fetch_method"] == "browser"
         assert "Hacker News" in r["markdown"]
 
     def test_auto_uses_static_for_static_page(self, real_browser):
         if not real_browser:
-            pytest.skip("real browser_oxide unavailable (no network / engine)")
+            pytest.skip("gossamer-browser sidecar unavailable (no network / engine)")
         # Hacker News ships real static HTML, so auto must not waste the
         # browser: it stays static.
         r = json.loads(make("auto").inspect_html_page("https://news.ycombinator.com/"))

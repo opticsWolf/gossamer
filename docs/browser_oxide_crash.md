@@ -1,6 +1,8 @@
 # browser_oxide cold-render abort on example.com — investigation log
 
-**Status:** open upstream; not filed as of 2026-11-18.
+**Status:** open upstream; not filed as of 2026-11-18. In gossamer 0.13.0
+the browser engine runs only in the standalone `gossamer-browser` sidecar;
+the Python worker described below has been removed.
 **Affected:** `browser-oxide` 0.1.0 / 0.1.2 / 0.1.3 (Python wheel **and** the
 standalone `browser-oxide-mcp` 0.1.3 Windows binary).
 **Host:** Windows 11 Pro 10.0.26200, AMD Ryzen 9 5950X, 32 GB RAM,
@@ -13,9 +15,9 @@ a cold render of `https://example.com` aborts the whole process after V8's
 every site. The same HTML + `/s.js` served from `gist.githack.com` also
 renders, so the script content alone is not sufficient to reproduce it.
 
-> gossamer now contains this by default: browser renders run in a short-lived
-> child process (`gossamer/browser_isolation.py` +
-> `gossamer/browser_worker.py`). The parent turns the abort/hang into a normal
+> gossamer contains this by default: browser renders run in the short-lived
+> `gossamer-browser` sidecar, started by `gossamer/browser_isolation.py` (or
+> the Rust parent). The parent turns the abort/hang into a normal
 > `BrowserRenderError`, and `browser-first`/`auto` fall back to the static
 > fetch. See [Workarounds in gossamer](#workarounds-in-gossamer).
 
@@ -325,20 +327,20 @@ timing/connection state on that origin).
 
 ## 7. Workarounds in gossamer
 
-Implemented on the `dev_browser` branch:
+Current implementation:
 
-* `gossamer/browser_isolation.py` runs every browser render in a one-shot
-  child process (`gossamer/browser_worker.py`).
-* The parent enforces `GOSSAMER_BROWSER_TIMEOUT` (default 45 s; minimum 5 s),
-  parses the worker's JSON status, and reads the HTML from a temp file.
-* A native abort, timeout, challenge, missing package, or empty render becomes
+* `gossamer/browser_isolation.py` (Python) and
+  `rust/core/src/frontend/browser_sidecar.rs` (Rust) start the one-shot
+  `gossamer-browser` executable. The engine is never linked into the host.
+* The parent enforces `GOSSAMER_BROWSER_TIMEOUT` (default 45 s; minimum 5 s)
+  and parses the sidecar's JSON status; the sidecar owns the render timeout.
+* A native abort, timeout, challenge, missing sidecar, or empty render becomes
   `BrowserRenderError`: `browser-first` falls back to the static Rust fetch,
   and strict browser failures return a normal error instead of killing the
   host.
-* The optional `BrowserOxideSearchProvider` uses the same worker unless
-  isolation is disabled.
-* `GOSSAMER_BROWSER_ISOLATION=0` restores in-process rendering for debugging;
-  that also restores the native-abort risk.
+* The optional `BrowserOxideSearchProvider` uses the same sidecar.
+* `GOSSAMER_BROWSER_ISOLATION=0` is accepted but ignored; there is no
+  in-process fallback.
 * Live tests now use `https://news.ycombinator.com/` instead of
   `example.com`, so they exercise the engine without hitting the known abort.
 
@@ -346,7 +348,7 @@ Verified manually on the affected host:
 
 ```text
 OK https://news.ycombinator.com/ html_len=33388
-browser_oxide worker crashed for https://example.com/ (exit 0xC0000409 ...):
+gossamer-browser worker crashed for https://example.com/ (exit 0xC0000409 ...):
   memory allocation of 68719476736 bytes failed
 CAUGHT BrowserRenderError ...
 PARENT ALIVE

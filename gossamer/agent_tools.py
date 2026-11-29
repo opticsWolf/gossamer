@@ -171,7 +171,7 @@ class WebResearcherToolbox:
             ]
             # Optional stealth search engine. It is last in failover order
             # (slow to start) but can be selected explicitly with
-            # provider="browser" once the [browser] extra is installed.
+            # provider="browser" once the gossamer-browser sidecar is installed.
             if browser_oxide_available():
                 self.providers.append(
                     BrowserOxideSearchProvider(

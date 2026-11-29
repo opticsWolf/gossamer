@@ -1,21 +1,16 @@
-"""Integration tests for the browser_oxide stealth search provider.
-
-These hit the live DuckDuckGo HTML endpoint and spin up a real headless
-browser engine — slow and environment-dependent. They are marked ``slow``
-and excluded from the default run; opt in with:
-
-    pytest -m slow
-"""
+"""Live sidecar search integration (opt-in with ``-m slow``)."""
 
 import pytest
 
+from gossamer.browser_isolation import sidecar_available
 from gossamer.search_providers import BrowserOxideSearchProvider
 
 pytestmark = pytest.mark.slow
 
 
-def test_browser_oxide_search_end_to_end():
-    pytest.importorskip("browser_oxide")
+def test_sidecar_search_end_to_end():
+    if not sidecar_available():
+        pytest.skip("gossamer-browser sidecar not installed")
 
     prov = BrowserOxideSearchProvider(delay=0.0)
     try:
@@ -25,6 +20,6 @@ def test_browser_oxide_search_end_to_end():
 
     assert isinstance(results, list)
     assert len(results) <= 3
-    for r in results:
-        assert "title" in r and "url" in r and "snippet" in r
-        assert r["url"].startswith("http")
+    for result in results:
+        assert "title" in result and "url" in result and "snippet" in result
+        assert result["url"].startswith("http")

@@ -3,11 +3,10 @@ Search provider interface and implementations.
 
 Abstracts web search behind a common `SearchProvider` protocol so the
 `WebResearcherToolbox` can plug in DuckDuckGo, Google, Bing, Exa,
-BrowserOxide (the optional stealth engine), or any custom provider at
+BrowserOxide (the optional sidecar engine), or any custom provider at
 runtime.
 """
 
-import importlib.util
 import logging
 import random
 import time
@@ -754,17 +753,15 @@ class ExaProvider(SearchProvider):
 
 
 def browser_oxide_available() -> bool:
-    """True when the optional ``browser_oxide`` package is importable.
+    """True when the hardened ``gossamer-browser`` sidecar is available.
 
-    Used to decide whether the stealth search provider can be registered
-    and whether the browser render path can be selected. Importing the
-    package is intentionally avoided here: ``find_spec`` is cheap and
-    does not start the Rust engine.
+    The historical name is retained for API compatibility. The Python
+    package no longer imports the old ``browser_oxide`` extension; the
+    sidecar owns the browser process and SSRF policy.
     """
-    try:
-        return importlib.util.find_spec("browser_oxide") is not None
-    except (ImportError, ValueError):
-        return False
+    from gossamer.browser_isolation import sidecar_available
+
+    return sidecar_available()
 
 
 # ────────────────────────────────────────────────────────────────
@@ -797,20 +794,12 @@ def get_default_providers() -> List[SearchProvider]:
 # ────────────────────────────────────────────────────────────────
 
 class BrowserOxideSearchProvider(SearchProvider):
-    """Search via browser_oxide's stealth headless engine.
+    """Search via the hardened ``gossamer-browser`` sidecar.
 
     Renders the DuckDuckGo HTML endpoint (no-JS friendly, parse-stable)
-    inside browser_oxide — a from-scratch Rust browser with real BoringSSL
-    TLS/JA4 fingerprinting and real JS execution — then parses result links
-    from the rendered DOM.
-
-    Useful when plain-HTTP scraping gets blocked but you want search
-    without any API keys. Requires ``browser_oxide`` to be installed.
-
-    By default each search renders in a one-shot child process; with
-    ``GOSSAMER_BROWSER_ISOLATION=0`` the provider keeps one in-process
-    browser across searches instead. Keep one provider instance per
-    application either way, and call :meth:`close` when done.
+    through the same one-shot sidecar used by the Rust CLI/MCP, then parses
+    result links from the rendered DOM. Requires the sidecar executable,
+    not the old Python ``browser_oxide`` package.
     """
 
     name = "browser"
@@ -829,26 +818,9 @@ class BrowserOxideSearchProvider(SearchProvider):
             fetch_delay,
             jitter=jitter,
         )
-        self._browser = None
-
-    def _get_browser(self):
-        if self._browser is None:
-            import browser_oxide
-            # Profile is mandatory in v0.1.x — bare Browser() hits a fatal
-            # V8 HandleScope error at construction.
-            self._browser = browser_oxide.Browser(
-                profile=browser_oxide.Profile.chrome()
-            )
-        return self._browser
 
     def close(self) -> None:
-        """Shut down the persistent browser engine thread."""
-        if self._browser is not None:
-            try:
-                self._browser.close()
-            except Exception:
-                pass
-            self._browser = None
+        """Compatibility no-op; each render is a one-shot child process."""
 
     def __del__(self):
         self.close()
@@ -881,26 +853,10 @@ class BrowserOxideSearchProvider(SearchProvider):
     def _render_results(self, query: str) -> str:
         from urllib.parse import quote
 
+        from gossamer.browser_isolation import render_browser_html
+
         url = self.SEARCH_URL.format(query=quote(query))
-        # Native browser_oxide renders run in a one-shot child process by
-        # default; a crash/timeout becomes BrowserRenderError instead of
-        # killing the host. Disable with GOSSAMER_BROWSER_ISOLATION=0 to
-        # reuse the persistent in-process engine (debug only).
-        from gossamer.browser_isolation import (
-            browser_isolation_enabled,
-            render_browser_html,
-        )
-
-        if browser_isolation_enabled():
-            return render_browser_html(url, max_iterations=8)
-
-        browser = self._get_browser()
-        page = browser.navigate(url, max_iterations=8)
-        if page.is_challenge:
-            raise RuntimeError(
-                f"Anti-bot challenge detected ({page.verdict}) during search"
-            )
-        return page.html
+        return render_browser_html(url, max_iterations=8)
 
     @staticmethod
     def _parse_results(html: str):

@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 const SIDECAR_NAME: &str = "gossamer-browser";
+const MIN_SIDECAR_VERSION: &str = "0.2.3";
 const DEFAULT_TIMEOUT_SECONDS: f64 = 45.0;
 const MIN_TIMEOUT_SECONDS: f64 = 5.0;
 
@@ -33,9 +34,9 @@ pub struct RenderedPage {
     pub url: String,
 }
 
-/// Sidecar failure. `missing` distinguishes an unavailable optional binary
-/// from a real render/crash failure so callers can preserve the legacy
-/// "browser_oxide is not installed" contract.
+/// Sidecar failure. The message distinguishes an unavailable optional
+/// binary from a real render/crash failure so callers can preserve the
+/// legacy "sidecar is not installed" contract.
 #[derive(Debug, Clone)]
 pub struct SidecarError {
     pub message: String,
@@ -44,7 +45,7 @@ pub struct SidecarError {
 impl SidecarError {
     fn missing() -> Self {
         Self {
-            message: "browser_oxide is not installed; install the optional extra (pip install \"gossamer-web[browser]\") or use use_smart='static'".to_string(),
+            message: "gossamer-browser sidecar is not installed; install it with `pip install gossamer-browser` (or the gossamer-web[browser] extra), `gossamer-browser-install`, or `cargo binstall gossamer-browser`, or use use_smart='static'".to_string(),
         }
     }
 
@@ -188,7 +189,7 @@ fn wait_with_timeout(
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(format!(
-                    "browser_oxide render timed out after {}s",
+                    "gossamer-browser render timed out after {}s",
                     timeout.as_secs_f64()
                 ));
             }
@@ -196,6 +197,42 @@ fn wait_with_timeout(
             Err(error) => return Err(format!("could not wait for browser sidecar: {error}")),
         }
     }
+}
+
+fn version_tuple(value: &str) -> Option<(u64, u64, u64)> {
+    let core = value.split(['-', '+']).next().unwrap_or(value);
+    let mut parts = core.split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    let patch = parts.next().unwrap_or("0").parse().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch))
+}
+
+fn ensure_sidecar_version(payload: &Value) -> Result<(), SidecarError> {
+    let Some(version) = payload.get("sidecar_version").and_then(Value::as_str) else {
+        return Err(SidecarError::render(format!(
+            "gossamer-browser is too old; upgrade to >={MIN_SIDECAR_VERSION} (pip install -U gossamer-browser or cargo binstall gossamer-browser)"
+        )));
+    };
+    let Some(found) = version_tuple(version) else {
+        return Err(SidecarError::render(format!(
+            "gossamer-browser reported an invalid version {version:?}; upgrade to >={MIN_SIDECAR_VERSION}"
+        )));
+    };
+    let Some(required) = version_tuple(MIN_SIDECAR_VERSION) else {
+        return Err(SidecarError::render(
+            "invalid built-in sidecar version requirement",
+        ));
+    };
+    if found < required {
+        return Err(SidecarError::render(format!(
+            "gossamer-browser {version} is too old; upgrade to >={MIN_SIDECAR_VERSION} (pip install -U gossamer-browser or cargo binstall gossamer-browser)"
+        )));
+    }
+    Ok(())
 }
 
 /// Render `url` through the sidecar and return the resulting page.
@@ -254,12 +291,13 @@ pub fn render(url: &str) -> Result<RenderedPage, SidecarError> {
     let stderr_text = stderr.join().unwrap_or_default();
     let payload = parse_status(&stdout_text);
     if let Some(payload) = payload {
+        ensure_sidecar_version(&payload)?;
         let ok = payload.get("ok").and_then(Value::as_bool).unwrap_or(false);
         if !ok {
             let message = payload
                 .get("error")
                 .and_then(Value::as_str)
-                .unwrap_or("browser_oxide render failed");
+                .unwrap_or("gossamer-browser render failed");
             return Err(SidecarError::render(message));
         }
         let html = payload
@@ -269,7 +307,7 @@ pub fn render(url: &str) -> Result<RenderedPage, SidecarError> {
             .to_string();
         if html.is_empty() {
             return Err(SidecarError::render(format!(
-                "browser_oxide returned no HTML for {url}"
+                "gossamer-browser returned no HTML for {url}"
             )));
         }
         return Ok(RenderedPage {
@@ -290,22 +328,22 @@ pub fn render(url: &str) -> Result<RenderedPage, SidecarError> {
             format!(": {tail}")
         };
         return Err(SidecarError::render(format!(
-            "browser_oxide worker crashed for {url} (exit {}){}",
+            "gossamer-browser worker crashed for {url} (exit {}){}",
             status.code().unwrap_or(-1),
             detail
         )));
     }
     let tail = stderr_tail(&stderr_text);
     Err(SidecarError::render(if tail.is_empty() {
-        format!("browser_oxide worker returned no status for {url}")
+        format!("gossamer-browser worker returned no status for {url}")
     } else {
-        format!("browser_oxide worker returned no status for {url}: {tail}")
+        format!("gossamer-browser worker returned no status for {url}: {tail}")
     }))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_status, stderr_tail};
+    use super::{ensure_sidecar_version, parse_status, stderr_tail, version_tuple};
 
     #[test]
     fn parses_the_last_json_status_line() {
@@ -324,5 +362,27 @@ mod tests {
     fn keeps_the_last_useful_stderr_line() {
         let stderr = "note: run with `RUST_BACKTRACE=1`\nmemory allocation failed\n";
         assert_eq!(stderr_tail(stderr), "memory allocation failed");
+    }
+    #[test]
+    fn parses_numeric_versions() {
+        assert_eq!(version_tuple("0.2.2"), Some((0, 2, 2)));
+        assert_eq!(version_tuple("1.2"), Some((1, 2, 0)));
+        assert_eq!(version_tuple("0.2.2-beta.1"), Some((0, 2, 2)));
+        assert_eq!(version_tuple("not-a-version"), None);
+    }
+
+    #[test]
+    fn requires_the_hardened_sidecar_protocol() {
+        let old = serde_json::json!({"ok": true, "html": "x"});
+        assert!(ensure_sidecar_version(&old).is_err());
+
+        let too_old = serde_json::json!({"ok": true, "sidecar_version": "0.2.1"});
+        assert!(ensure_sidecar_version(&too_old).is_err());
+
+        let current = serde_json::json!({"ok": true, "sidecar_version": "0.2.3"});
+        assert!(ensure_sidecar_version(&current).is_ok());
+
+        let newer = serde_json::json!({"ok": true, "sidecar_version": "0.3.0"});
+        assert!(ensure_sidecar_version(&newer).is_ok());
     }
 }

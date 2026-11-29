@@ -240,6 +240,15 @@ steps that only the user can perform.
   iframes are disabled because the current engine bypasses HTTP proxies through
   them; DOM frame-insertion sinks are also blocked, and a hardening probe fails
   closed. Automatic escalation remains default-off (ADR-019/020).
+- Sidecar `0.2.3` adds the protocol version handshake: every JSON response
+  carries `sidecar_version` and `gossamer-browser --version` prints the bare
+  version. Rust and Python parents require `>= 0.2.3` (ADR-025).
+- `gossamer-web` 0.13.0 moves the Python `[browser]` extra from
+  `browser-oxide` to the platform `gossamer-browser` wheel. The old
+  `browser_worker.py` is deleted; `browser_isolation.py` is now a one-shot
+  JSON client for the same executable the Rust CLI uses. A new
+  `gossamer-browser-install` console script covers unsupported platforms and
+  non-pip installs.
 
 ## Checkpoint rule
 
@@ -264,6 +273,7 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 ## Skill to load next
 
-Run the release workflow after tagging `v0.12.0` and verify the installed wheel
-from a clean venv. `rust/cutover.sh` remains the source-checkout path; the
-release workflow now performs the equivalent clean-install acceptance gate.
+Publish `browser-sidecar-v0.2.3` first, then release `v0.13.0` and verify
+`pip install "gossamer-web[browser]"` in a clean venv (the extra must resolve
+the 0.2.3 wheel). `rust/cutover.sh` remains the source-checkout path; the
+release workflow performs the equivalent clean-install acceptance gate.

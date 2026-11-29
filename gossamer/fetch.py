@@ -1,4 +1,4 @@
-"""Low-level page-fetch entry points (browser_oxide + static fallback).
+"""Low-level page-fetch entry points (sidecar browser + static fallback).
 
 Extracted from ``agent_tools.py`` as part of the composition split.
 Holds the module-level fetch helpers; the per-page fetch methods that
@@ -71,12 +71,13 @@ def _maybe_init_rust_logging() -> None:
     except Exception:
         logger.debug("Rust logging bridge init failed", exc_info=True)
     _rust_log_initialized = True
-# ── Smart fetch (browser_oxide with fallback) ──────────────────
+# ── Smart fetch (sidecar browser with fallback) ────────────────
 
-# ``browser_oxide`` is a native Rust extension that can abort the host on a
-# cold render. Never import it in the parent: ``browser_isolation`` runs the
-# actual render in a short-lived child process and converts a crash/hang into
-# ``BrowserRenderError``. Tests keep patching this module-level flag.
+# The browser engine lives in the standalone ``gossamer-browser`` executable;
+# never import it in the parent. ``browser_isolation`` runs the one-shot
+# sidecar and converts a crash/hang into ``BrowserRenderError``. The
+# historical symbol names are kept for API/test compatibility. Tests keep
+# patching this module-level flag.
 _browser_oxide_available = browser_oxide_available()
 
 
@@ -102,13 +103,12 @@ def _process_browser_html(url: str, html: str) -> tuple[str, list[str], dict]:
 
 
 def _fetch_with_browser_oxide(url: str) -> tuple[str, list[str], dict]:
-    """Fetch a page using browser_oxide (stealth headless browser).
+    """Fetch a page through the ``gossamer-browser`` sidecar.
 
-    The render itself runs in a child process by default (see
+    The render runs in a one-shot child process (see
     :mod:`gossamer.browser_isolation`); link extraction and markdown
-    conversion run in the Rust core (``_core.process_rendered_html``), so
-    only ``browser_oxide`` itself needs to be installed in the child's
-    environment.
+    conversion run in the Rust core (``_core.process_rendered_html``), so the
+    engine stays out of the Python process.
 
     Returns (markdown, links, metadata) tuple. Raises
     :class:`gossamer.browser_isolation.BrowserRenderError` when the render
@@ -118,8 +118,9 @@ def _fetch_with_browser_oxide(url: str) -> tuple[str, list[str], dict]:
     """
     if not _browser_oxide_available:
         raise RuntimeError(
-            "browser_oxide is not installed; install the optional extra "
-            "(pip install \"gossamer-web[browser]\") or use use_smart='static'"
+            "gossamer-browser sidecar is not installed; install it with "
+            "pip install gossamer-browser (or the gossamer-web[browser] extra) "
+            "or use use_smart='static'"
         )
     html = render_browser_html(url, max_iterations=5)
     return _process_browser_html(url, html)
@@ -134,9 +135,9 @@ def _fetch_with_browser_oxide(url: str) -> tuple[str, list[str], dict]:
 
 
 def fetch_smart_page(url: str) -> tuple[str, list[str], dict]:
-    """Fetch a page with headless JS rendering via browser_oxide.
+    """Fetch a page with headless JS rendering via the browser sidecar.
 
-    Falls back to a static Rust fetch if browser_oxide is unavailable or
+    Falls back to a static Rust fetch if the sidecar is unavailable or
     fails. The fallback now extracts metadata from the fetched HTML too
     (C2), so both paths return the same (markdown, links, metadata) shape.
 
@@ -152,7 +153,7 @@ def fetch_smart_page(url: str) -> tuple[str, list[str], dict]:
             return _fetch_with_browser_oxide(url)
         except Exception as e:
             logger.warning(
-                "browser_oxide smart fetch failed for %s: %s -- falling back to static",
+                "gossamer-browser smart fetch failed for %s: %s -- falling back to static",
                 url, e,
             )
 
@@ -635,7 +636,7 @@ class FetchService:
 
         if not _browser_oxide_available:
             raise RuntimeError(
-                f"Fetch failed for {url} and browser_oxide is not installed"
+                f"Fetch failed for {url} and gossamer-browser sidecar is not installed"
             )
         md, links, meta = _fetch_with_browser_oxide(url)
         meta.setdefault("provenance", _browser_provenance(url))
@@ -1628,7 +1629,7 @@ def _service_dispatch_decision(
         return {"kind": "result", "value": browser_result}
     if not browser_available:
         raise RuntimeError(
-            f"Fetch failed for {url} and browser_oxide is not installed"
+            f"Fetch failed for {url} and gossamer-browser sidecar is not installed"
         )
     return {"kind": "browser"}
 
@@ -1725,7 +1726,7 @@ def _rust_anything_dispatch_decision():
                     except Exception as exc:
                         browser_error = str(exc)
                 else:
-                    browser_error = "browser_oxide is not installed"
+                    browser_error = "gossamer-browser sidecar is not installed"
 
         decision = _service_dispatch_decision(
             url, strategy, static_result, static_error,

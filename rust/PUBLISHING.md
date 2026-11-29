@@ -108,11 +108,13 @@ publishes the optional `gossamer-browser` sidecar wheel on
 `browser-sidecar-v*` tags:
 
 ```bash
-git tag browser-sidecar-v0.2.2
-git push origin browser-sidecar-v0.2.2
+git tag browser-sidecar-v0.2.3
+git push origin browser-sidecar-v0.2.3
 ```
 
-The tag must equal `rust/browser-sidecar/Cargo.toml`. The workflow builds
+The tag must equal `rust/browser-sidecar/Cargo.toml`. This release is also the
+minimum accepted by `gossamer-web` 0.13.0's Python extra and by the Rust
+parent handshake, so publish it before the 0.13.0 wheel. The workflow builds
 Linux x86_64, Windows x86_64, and macOS arm64, then publishes the wheels to
 PyPI and attaches both wheels and raw binaries to the GitHub release. Raw
 assets use Rust target-triple names (`gossamer-browser-x86_64-unknown-linux-gnu`,
@@ -127,8 +129,15 @@ the project). If trusted publishing is unavailable, the workflow falls back to
 `PYPI_API_TOKEN`.
 
 The wheel installs a `gossamer-browser` console script wrapping the bundled
-native executable. The Rust CLI looks for that name on `PATH` or next to the
-running executable.
+native executable. The Rust CLI and Python client look for that name on
+`PATH` or next to the running executable. Verify the protocol before
+publishing the parent:
+
+```bash
+gossamer-browser --version                 # 0.2.3
+printf '%s' '{"url":"https://example.com"}' | gossamer-browser | head -c 200
+# response includes "sidecar_version":"0.2.3"
+```
 
 Tag pushes are what trigger the release workflow; an existing tag does not
 re-run it. Bump the sidecar version and push a fresh `browser-sidecar-v*`

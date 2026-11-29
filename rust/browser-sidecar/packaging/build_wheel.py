@@ -18,7 +18,7 @@ from pathlib import Path
 
 DIST_NAME = "gossamer-browser"
 PACKAGE_NAME = "gossamer_browser"
-DESCRIPTION = "Optional browser_oxide renderer sidecar for gossamer"
+DESCRIPTION = "Hardened optional browser renderer sidecar for gossamer"
 
 
 def wheel_hash(data: bytes) -> str:

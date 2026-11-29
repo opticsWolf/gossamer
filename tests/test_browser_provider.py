@@ -1,14 +1,10 @@
-"""Offline tests for BrowserOxideSearchProvider (browser_oxide is mocked)."""
-
-import sys
-import types
-from unittest.mock import MagicMock
+"""Offline tests for BrowserOxideSearchProvider (sidecar render is mocked)."""
 
 import pytest
 
+import gossamer.browser_isolation as iso
 from gossamer.search_providers import (
     BrowserOxideSearchProvider,
-    RateLimit,
     resolve_provider_name,
 )
 
@@ -30,27 +26,13 @@ SAMPLE_SERP = """
 """
 
 
-@pytest.fixture(autouse=True)
-def _in_process_browser(monkeypatch):
-    """These tests mock browser_oxide itself; keep rendering in-process."""
-    monkeypatch.setenv("GOSSAMER_BROWSER_ISOLATION", "0")
-
-
 @pytest.fixture()
 def provider(monkeypatch):
-    """Provider whose browser returns a canned SERP."""
-    fake_module = types.ModuleType("browser_oxide")
-    fake_page = MagicMock()
-    fake_page.is_challenge = False
-    fake_page.verdict = "pass"
-    fake_page.html = SAMPLE_SERP
-    fake_browser = MagicMock()
-    fake_browser.navigate.return_value = fake_page
-    fake_profile = MagicMock()
-    fake_module.Browser = MagicMock(return_value=fake_browser)
-    fake_module.Profile = fake_profile
-    monkeypatch.setitem(sys.modules, "browser_oxide", fake_module)
-
+    monkeypatch.setattr(
+        iso,
+        "render_browser_html",
+        lambda url, *, max_iterations=5, profile="chrome": SAMPLE_SERP,
+    )
     p = BrowserOxideSearchProvider(delay=0.0)
     yield p
     p.close()
@@ -68,13 +50,11 @@ def test_parse_results_extracts_triples():
 def test_search_unwraps_redirects_and_limits(provider):
     out = provider.search("anything", max_results=5)
     assert len(out) == 2
-    first = out[0]
-    assert first["url"] == "https://example.com/a"
-    assert first["title"] == "Example Result A"
-    assert first["snippet"] == "Snippet one text"
-    second = out[1]
-    assert second["url"] == "https://direct.example.org/b"
-    assert second["snippet"] == "Snippet two & more"
+    assert out[0]["url"] == "https://example.com/a"
+    assert out[0]["title"] == "Example Result A"
+    assert out[0]["snippet"] == "Snippet one text"
+    assert out[1]["url"] == "https://direct.example.org/b"
+    assert out[1]["snippet"] == "Snippet two & more"
 
 
 def test_search_respects_max_results(provider):
@@ -82,58 +62,26 @@ def test_search_respects_max_results(provider):
 
 
 def test_challenge_raises(monkeypatch):
-    fake_module = types.ModuleType("browser_oxide")
-    fake_page = MagicMock()
-    fake_page.is_challenge = True
-    fake_page.verdict = "edge-block"
-    fake_browser = MagicMock()
-    fake_browser.navigate.return_value = fake_page
-    fake_module.Browser = MagicMock(return_value=fake_browser)
-    fake_module.Profile = MagicMock()
-    monkeypatch.setitem(sys.modules, "browser_oxide", fake_module)
+    def fail(*args, **kwargs):
+        raise iso.BrowserRenderError("Anti-bot challenge detected (edge-block)")
 
+    monkeypatch.setattr(iso, "render_browser_html", fail)
     p = BrowserOxideSearchProvider(delay=0.0)
     with pytest.raises(RuntimeError, match="challenge"):
         p.search("q")
 
 
-def test_browser_reused_across_searches(provider):
-    provider.search("first")
-    provider.search("second")
-    browser_obj = type(provider)._get_browser  # sanity: method exists
-    assert provider._browser is not None
-    assert provider._browser.navigate.call_count >= 2
-
-
-def test_close_shuts_down_engine():
-    fake_module = types.ModuleType("browser_oxide")
-    fake_browser = MagicMock()
-    fake_module.Browser = MagicMock(return_value=fake_browser)
-    # _get_browser also touches Profile.chrome() — the fake must have it when
-    # the real package is absent (browser-oxide is an optional [browser] extra).
-    fake_module.Profile = MagicMock()
-    sys.modules.setdefault("browser_oxide", fake_module)
-    try:
-        p = BrowserOxideSearchProvider(delay=0.0)
-        p._get_browser()
-        p.close()
-        assert p._browser is None
-        # idempotent
-        p.close()
-    finally:
-        if sys.modules.get("browser_oxide") is fake_module:
-            del sys.modules["browser_oxide"]
+def test_close_is_a_noop():
+    p = BrowserOxideSearchProvider(delay=0.0)
+    p.close()
+    p.close()
 
 
 def test_rate_limit_defaults_and_registry():
-    # BrowserOxide scrapes the same DuckDuckGo HTML endpoint, so it inherits
-    # DuckDuckGo's politeness default (1.0 s + 1.0 s jitter, no server-side
-    # quota) rather than the bare RateLimit() defaults.
     p = BrowserOxideSearchProvider()
     assert p.rate_limit.search_interval == 1.0
     assert p.rate_limit.jitter == 1.0
     assert p.rate_limit.fetch_interval == 0.5
     assert p.rate_limit.quota is None
     assert resolve_provider_name("browser") == "browser"
-    # M2: aliases resolve to the canonical name.
     assert resolve_provider_name("Browser_Oxide") == "browser"

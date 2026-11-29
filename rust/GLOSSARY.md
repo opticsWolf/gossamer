@@ -16,5 +16,5 @@ Names used across this port. Update as units introduce new domain terms.
 | PyO3 thin wrapper | Compatibility binding with no business logic | Delegates to `<crate>::port` only |
 | TOOL_REGISTRY | Single source for MCP tool names, schemas, and LLM definitions | Rust static table in the front door |
 | content verdict | Rust-side classification of fetched content (`content`, `shell`, `challenge`, ...) | `ContentVerdict` when that unit is ported |
-| browser isolation | Child-process render for `browser_oxide` crash containment | `BrowserIsolation` when that unit is ported |
+| browser sidecar | Standalone `gossamer-browser` child that owns rendering and SSRF-safe egress | `gossamer/browser_isolation.py`, `rust/core/src/frontend/browser_sidecar.rs` |
 | cache key | Strategy-scoped identity for fetched documents | Preserve byte-for-byte per ADR-005 |

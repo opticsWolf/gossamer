@@ -1,13 +1,15 @@
-# gossamer — architecture (v0.12.0)
+# gossamer — architecture (v0.13.0)
 
 How the system fits together, why it is split the way it is, and where
 each behavior lives. Companion: [Quick reference](./QUICKREF.md) for
 commands, [README](../README.md) for the user manual,
 [Changelog](../CHANGELOG.md) for per-version history.
 
-> **v0.12.0 cutover:** the installed `gossamer` and `gossamer-mcp` commands
-> are Rust binaries. The Python modules below remain the supported PyO3 API
-> and parity oracle; they are not the implementation behind those commands.
+> **v0.13.0:** the installed `gossamer` and `gossamer-mcp` commands are Rust
+> binaries. The Python modules below remain the supported PyO3 API and parity
+> oracle; they are not the implementation behind those commands. Browser
+> rendering (Python and Rust) is delegated to the optional
+> `gossamer-browser` sidecar.
 
 ## 1. Principles
 
@@ -103,7 +105,7 @@ delegating to collaborator objects, all returning JSON strings.
 | Collaborator | File | Owns |
 |---|---|---|
 | Fetch | `fetch.py` | static/browser dispatch, strategy-aware page cache (`fetch_strategy` tag; explicit `use_smart` ignores an incompatible entry), robots gate order (S4: robots before rate-limit so disallowed fetches burn no delay), conditional revalidation (ETag/Last-Modified via `Cache.get_stale`; 304 re-freshens, 200 replaces), fetch telemetry choke point |
-| Browser isolation | `browser_isolation.py`, `browser_worker.py` | out-of-process `browser_oxide` render (one-shot child, JSON status + temp HTML), timeout/crash → `BrowserRenderError` so `browser-first`/`auto` can fall back; `GOSSAMER_BROWSER_ISOLATION=0` = in-process debug |
+| Browser sidecar | `browser_isolation.py` | one-shot `gossamer-browser` child, JSON stdin/stdout, version handshake, timeout/crash → `BrowserRenderError` so `browser-first`/`auto` can fall back; discovery via `GOSSAMER_BROWSER_SIDECAR`/interpreter dir/PATH |
 | Search | `search.py` | provider failover/merge, result-level cache, within-provider dedup |
 | Crawl | `crawl.py` | priority-frontier BFS over the link graph (§6) |
 | Documents | `document.py` | bytes → text via oxide converters (OOXML + legacy `.doc/.xls/.ppt/.xlsb` since office-oxide 0.1.16), `pages=` slicing (PDF + workbooks), `store=` persistence, figure extraction; JATS-first scholarly route (`prefer_jats`, DOI → EuropePMC (+`PMC/{pmcid}` retry) → PLOS → in-house `_core` kernel → `ExtractionResult`, `{url}#jats` cache, `resolved_doi`/`jats_source` provenance; fetch failures tier-skip, never hard-abort) |
@@ -111,7 +113,7 @@ delegating to collaborator objects, all returning JSON strings.
 | Open access | `open_access.py` | DOI normalization and OpenAlex OA PDF/landing-page candidate resolution (plus opt-in Unpaywall v2 when `GOSSAMER_UNPAYWALL_EMAIL` is set, OpenAlex-first with provenance); no automatic download |
 | JATS helpers | `jats.py` | pure DOI/resolver helpers for the JATS-first route (EuropePMC/PMC-OA/PLOS parsing, tarball picking, byte conversion via the `_core` JATS kernel); all network stays in `document.py` plumbing |
 | Discovery | `discovery.py` | feed declarations + bounded `/sitemap.xml` probe |
-| Search engines | `search_providers.py` | `SearchProvider` ABC + DDG/Google/Bing/Exa + optional `BrowserOxideSearchProvider` (`provider="browser"`, added to the default provider list when `browser_oxide` is importable; DDG HTML parsing lives here — the one engine kept Python) |
+| Search engines | `search_providers.py` | `SearchProvider` ABC + DDG/Google/Bing/Exa + optional `BrowserOxideSearchProvider` (`provider="browser"`, added when the `gossamer-browser` sidecar is installed; DDG HTML parsing lives here — the one engine kept Python) |
 | Domain adapters | `research_providers.py` | 40 scholarly/legal/patent/financial/geo adapters on one politeness/quota contract; URL/params/keys/rate/retry in Python, row-building in Rust |
 | Routing | `research_categories.py` | keyword classifier (Euro terms folded in, no separate category) + provider factories |
 | Scholarly merge | `research_merge.py` | explicit DOI/arXiv-ID dedupe with canonical record, conflicts, and per-provider source records |
@@ -153,15 +155,15 @@ the other engine. The structured HTML cache key includes the resolved
 strategy. Responses report `fetch_method` as `static`, `browser`, or
 `stealth-fallback`.
 
-Native `browser_oxide` renders are process-isolated: `browser_isolation.py`
-runs `browser_worker.py` as a one-shot child, enforces
+Browser renders are process-isolated: `browser_isolation.py` runs the
+standalone `gossamer-browser` sidecar as a one-shot child, enforces
 `GOSSAMER_BROWSER_TIMEOUT` (default 45s), and converts a crash/timeout into
-`BrowserRenderError`. The initial HTML is fetched, then the build phase can
-abort upstream (V8 deadline → `terminate_execution` → 64 GiB allocation
-failure on `example.com`); isolation keeps that from killing the CLI/MCP
-server, `browser-first` falls back to static, and strict browser failures
-return a normal error. The stealth search provider uses the same worker. `GOSSAMER_BROWSER_ISOLATION=0` restores the
-legacy in-process path for debugging. Evidence:
+`BrowserRenderError`. The sidecar rejects responses without a
+`sidecar_version` >= 0.2.3, so an old binary on `PATH` cannot silently drop
+the hardened egress policy. The sidecar owns DNS/IP validation, the loopback
+CONNECT proxy, and the DOM-sink guards (ADR-024); `browser-first` falls back
+to static, and strict browser failures return a normal error. The stealth
+search provider uses the same sidecar. Evidence:
 `docs/browser_oxide_crash.md`.
 
 ## 4. Rust core and Python binding
@@ -466,7 +468,7 @@ spot on hyperlink annotations.
 | | `regex`, `blake2`, misc | scans, hashes, shims |
 | Python | `httpx`, `pydantic>=2.7`, `tiktoken`, `ddgs` | providers, schemas, search |
 | Oxide | `pdf_oxide`, `office_oxide` (`[documents]`) | document converters |
-| Opt | `mcp` (`[mcp]`), `browser-oxide` (`[browser]`), `jailguard` (`[guard]`) | server, JS rendering + stealth search, guard model |
+| Opt | `mcp` (`[mcp]`), `gossamer-browser` (`[browser]`), `jailguard` (`[guard]`) | server, hardened JS rendering + stealth search, guard model |
 
 All MIT/Apache-2.0. No Python direct (git) references remain — the
 wheel is PyPI-clean.

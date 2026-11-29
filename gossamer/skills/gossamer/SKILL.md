@@ -64,8 +64,9 @@ crawl(root_url, query=None, max_depth=3, max_pages=15, same_host=False,
 `crawl` caps: `max_depth` hard cap 5, `max_pages` 1-50 (failed fetches do
 not count). `use_smart` applies to every page-fetching tool (`web_search`
 when it fetches, `inspect_html_page`, `batch_inspect_pages`, `crawl`);
-`use_smart="browser"` needs the `gossamer-web[browser]` extra. Browser
-batches are sequential; `auto` is static-first with a stealth fallback.
+`use_smart="browser"` needs the `gossamer-browser` sidecar (installed by the
+`gossamer-web[browser]` extra on supported platforms). Browser batches are
+sequential; `auto` is static-first with a stealth fallback.
 
 ### Documents & files
 
@@ -123,7 +124,7 @@ are valid only with `provider="openalex"` and rejected otherwise;
   `bundesbank` / `bis` (EU macro) · `coingecko` (crypto)
 - `geo` → `open-meteo` / `overpass` (weather, places, coordinates)
 - anything else → general web search (`duckduckgo`; `browser` is the
-  stealth DDG HTML engine and needs the `gossamer-web[browser]` extra)
+  stealth DDG HTML engine and needs the `gossamer-browser` sidecar)
 
 `gossamer categories` prints this table live —
 prefer it over memory when unsure.
@@ -143,16 +144,16 @@ avoid immediate repeat calls and honor the provider's three-second minimum.
 ## Budgets (avoid harness timeouts)
 
 - `use_smart="browser"` (JS rendering) needs the `gossamer-web[browser]`
-  extra, Windows/macOS only — without it browser-first falls back to
+  extra (Linux x86_64, Windows x86_64, macOS arm64) or the standalone
+  `gossamer-browser` sidecar 0.2.3+ — without it browser-first falls back to
   static and browser-only modes raise a clear dependency error. Even with
   it, bot-walled sites (Cloudflare challenges, CAPTCHAs) still fail.
   Explicit `browser`/`static` requests bypass a cached result produced by
   the other engine; the reply's `fetch_method` reports `static`, `browser`,
   or `stealth-fallback`. Browser batches are sequential, so keep them small.
-  Renders run in a child process (45s timeout): a native engine abort/hang
-  becomes a fetch error: browser-first falls back to static, strict browser
-  failures return an error, and the host stays alive.
-  `GOSSAMER_BROWSER_ISOLATION=0` is debug-only.
+  Renders run in the one-shot `gossamer-browser` child process (45s
+  timeout): a crash/hang becomes a fetch error: browser-first falls back to
+  static, strict browser failures return an error, and the host stays alive.
 - Keep `max_pages` ≤ 15 on crawls; set an explicit `max_tokens` budget.
 - Long extractions: `extract … --pages 10-20` instead of whole documents.
 - `check` URLs with `--mode status` before fetching the shaky ones.

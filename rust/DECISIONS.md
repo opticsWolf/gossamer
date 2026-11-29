@@ -308,8 +308,9 @@ Consequences:
 - `browser_oxide` is built into a separate `gossamer-browser` executable under
   `rust/browser-sidecar`, not linked into `gossamer` or `gossamer-mcp`.
 - The sidecar is optional. `browser-first` falls back to the static path when
-  it is absent; `browser-only` keeps the legacy "browser_oxide is not installed"
-  error. ADR-019's default-off escalation policy still applies.
+  it is absent; strict browser modes raise the actionable
+  "gossamer-browser sidecar is not installed" error. ADR-019's default-off
+  escalation policy still applies.
 - The parent owns the initial-URL SSRF check and the wall-clock timeout. The
   sidecar owns rendering and browser egress; ADR-024 adds the SSRF-safe
   CONNECT proxy. Automatic browser escalation remains default-off.
@@ -330,6 +331,10 @@ Consequences:
   browser_oxide 0.1.3 can bypass the HTTP proxy through WebSocket/SSE, and
   iframe realms do not inherit the pre-script guard. Automatic escalation stays off
   until live policy coverage exists.
+- Amended 2026-11-29 (sidecar 0.2.3): every response carries
+  `sidecar_version` and `--version` prints the package version. The Rust and
+  Python parents require `>= 0.2.3`, so an old binary on `PATH` cannot bypass
+  the 0.2.2 policy. The Python API now uses the same sidecar (ADR-025).
 
 ## ADR-021: one shipping Python binding crate
 
@@ -422,3 +427,30 @@ Consequences:
 - Automatic browser escalation remains default-off per ADR-019. Explicit
   `browser` / `browser-first` use is opt-in; enabling automatic fallback
   requires the policy and hardening tests to remain green.
+
+## ADR-025: one sidecar protocol for Rust and Python
+
+- Date: 2026-11-29.
+- `gossamer-browser` is the only browser renderer for both the Rust CLI/MCP
+  and the Python API. The Python `browser` extra depends on the platform wheel
+  where one exists; the package no longer imports the `browser_oxide`
+  extension and no longer ships an in-process fallback or a Python worker.
+- The sidecar protocol carries `sidecar_version` in every JSON response and
+  supports `gossamer-browser --version`. Parents require `>= 0.2.3`; a binary
+  without the field is rejected with upgrade instructions. The minimum is
+  deliberately tied to the first release that carries the version field and
+  the 0.2.2 SSRF hardening, so an old `PATH` entry cannot silently regress
+  browser egress.
+- Python discovery follows the Rust order where practical:
+  `GOSSAMER_BROWSER_SIDECAR` -> interpreter directory -> packaged `_bin` ->
+  `PATH`. The PyPI wheel's console script and a raw downloaded binary are both
+  accepted. Timeouts and crashes remain ordinary `BrowserRenderError`s so
+  `browser-first` can fall back to static.
+- `gossamer-browser-install` covers platforms and environments where the
+  platform wheel is unavailable or pip is not desired. It downloads the
+  matching GitHub release asset, verifies the reported version, and installs
+  atomically. It intentionally does not run `cargo` or `pip`; package
+  managers remain the preferred path.
+- Unsupported platforms (macOS Intel, Linux arm64) do not get a silent
+  browser dependency; they keep the static path. WebSocket and SSE remain
+  disabled per ADR-024 until upstream proxy-aware transports exist.

@@ -110,6 +110,8 @@ jobs:
         shell: bash
         run: |
           test -f "${{ matrix.binary }}"
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])")
+          test "$("${{ matrix.binary }}" --version)" = "$VERSION"
           set +e
           echo '{}' | "${{ matrix.binary }}" > /tmp/gossamer-browser-smoke.json
           code=$?
@@ -117,6 +119,7 @@ jobs:
           echo "sidecar exit=$code"
           cat /tmp/gossamer-browser-smoke.json || true
           grep -q '"ok":false' /tmp/gossamer-browser-smoke.json
+          grep -q '"sidecar_version"' /tmp/gossamer-browser-smoke.json
 
       - name: Smoke check SSRF policy
         working-directory: rust/browser-sidecar

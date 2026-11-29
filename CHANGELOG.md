@@ -4,6 +4,33 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
+## [0.13.0] — Python API uses the hardened browser sidecar (2026-11-29)
+
+- **Python browser extra switched to the sidecar:** `gossamer-web[browser]`
+  now depends on `gossamer-browser>=0.2.3` with platform markers for Linux
+  x86_64, Windows x86_64, and macOS arm64. Unsupported platforms keep the
+  static fetch path instead of failing the whole extra. The package no longer
+  imports the old `browser_oxide` extension.
+- **Removed the in-process worker:** `gossamer/browser_isolation.py` is now a
+  one-shot JSON client for the `gossamer-browser` executable;
+  `gossamer/browser_worker.py` is gone. Discovery follows
+  `GOSSAMER_BROWSER_SIDECAR` → interpreter directory → packaged `_bin/` →
+  `PATH`; crashes and timeouts still become `BrowserRenderError`.
+- **Version handshake:** the sidecar protocol now includes
+  `sidecar_version` and the executable supports `--version`. Both the Rust
+  parent and the Python client reject binaries older than `0.2.3`, so an old
+  `gossamer-browser` on `PATH` cannot silently bypass the SSRF/DOM guards.
+- **Installer:** `gossamer-browser-install` downloads the matching GitHub
+  release binary for the three supported platforms, verifies the reported
+  version, installs it atomically, and supports `--dry-run`, `--force`, and
+  `--dest`.
+- `BrowserOxideSearchProvider` now renders DuckDuckGo's HTML endpoint through
+  the same sidecar and unwraps `uddg=` redirects. Provider registration
+  follows sidecar availability.
+- **Sidecar 0.2.3:** protocol/version handshake and `--version`; the SSRF
+  policy and DOM-sink guards from 0.2.2 are unchanged. WebSocket/SSE remain
+  disabled until the upstream engine can route them through the proxy.
+
 ## [browser-sidecar 0.2.2] — SSRF-safe browser egress (2026-11-29)
 
 - The sidecar now starts an authenticated loopback HTTP CONNECT proxy and
@@ -56,9 +83,9 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   `batch_inspect_pages`, and `crawl`; CLI `--use-smart` on the same
   commands plus a run-wide `--fetch-mode`; MCP schemas now carry the
   registry's per-parameter descriptions and enums.
-- `BrowserOxideSearchProvider` is registered automatically when
-  `browser_oxide` is importable, so `provider="browser"` actually selects
-  the stealth search engine. `research` now unwraps the
+- `BrowserOxideSearchProvider` is registered automatically when the
+  `gossamer-browser` sidecar is available, so `provider="browser"` actually
+  selects the stealth search engine. `research` now unwraps the
   `{"results": ..., "provider_fallback": ...}` envelope instead of
   discarding every result when a recognized provider is unregistered.
 - CLI and MCP share `runtime_config.config_from_env`; the CLI now honors
@@ -70,15 +97,14 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   fallback. Structured HTML cache keys are strategy-scoped.
 - Docs: README "JS rendering / stealth browser" section, QUICKREF/SKILL/
   ARCHITECTURE updates, and explicit batch-browser/cache caveats.
-- Browser renders now run in a short-lived child process by default
-  (`browser_isolation.py` + `browser_worker.py`). A native `browser_oxide`
-  abort (the `example.com` V8-deadline/64 GiB failure) or hang becomes a
-  normal `BrowserRenderError`: `browser-first` falls back to static, strict
-  browser failures return an error, and the CLI/MCP server stays alive. The
-  stealth search provider uses the same worker. `GOSSAMER_BROWSER_ISOLATION=0` restores in-process rendering
-  (debug only); `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. Full evidence and
-  an upstream issue draft: `docs/browser_oxide_crash.md`. Live browser tests
-  now use Hacker News instead of the known-crashing `example.com`.
+- Browser renders run in a short-lived child process (now the standalone
+  `gossamer-browser` sidecar; see 0.13.0). A native abort (the `example.com`
+  V8-deadline/64 GiB failure) or hang becomes a normal `BrowserRenderError`:
+  `browser-first` falls back to static, strict browser failures return an
+  error, and the CLI/MCP server stays alive. The stealth search provider uses
+  the same sidecar. `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. Full evidence
+  and an upstream issue draft: `docs/browser_oxide_crash.md`. Live browser
+  tests now use Hacker News instead of the known-crashing `example.com`.
 
 ### Browser sidecar release
 

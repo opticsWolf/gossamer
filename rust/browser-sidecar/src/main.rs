@@ -361,7 +361,7 @@ fn render(request: Request) -> (Value, u8) {
             return (
                 error_payload(
                     "EmptyRender",
-                    format!("browser_oxide returned no HTML for {}", request.url),
+                    format!("gossamer-browser returned no HTML for {}", request.url),
                 ),
                 1,
             );
@@ -382,6 +382,16 @@ fn render(request: Request) -> (Value, u8) {
     result
 }
 
+fn with_sidecar_version(mut payload: Value) -> Value {
+    if let Value::Object(ref mut object) = payload {
+        object.insert(
+            "sidecar_version".to_string(),
+            Value::String(env!("CARGO_PKG_VERSION").to_string()),
+        );
+    }
+    payload
+}
+
 fn read_request() -> Result<Request, String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let input = match args.first() {
@@ -399,10 +409,18 @@ fn read_request() -> Result<Request, String> {
 }
 
 fn main() -> ExitCode {
+    if std::env::args()
+        .nth(1)
+        .is_some_and(|arg| arg == "--version" || arg == "-V")
+    {
+        println!("{}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     let (payload, code) = match read_request() {
         Ok(request) => render(request),
         Err(error) => (error_payload("InvalidRequest", error), 2),
     };
+    let payload = with_sidecar_version(payload);
     match serde_json::to_string(&payload) {
         Ok(text) => {
             println!("{text}");
@@ -412,5 +430,22 @@ fn main() -> ExitCode {
             eprintln!("gossamer-browser: could not serialize response: {error}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::with_sidecar_version;
+    use serde_json::json;
+
+    #[test]
+    fn every_payload_carries_the_sidecar_version() {
+        let payload = with_sidecar_version(json!({"ok": true}));
+        assert_eq!(payload["sidecar_version"], json!(env!("CARGO_PKG_VERSION")));
+    }
+
+    #[test]
+    fn non_object_payloads_are_left_alone() {
+        assert_eq!(with_sidecar_version(json!(null)), json!(null));
     }
 }

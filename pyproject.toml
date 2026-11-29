@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "gossamer-web"
-version = "0.12.0"
+version = "0.13.0"
 requires-python = ">=3.10"
 description = "High-Performance LLM Web Researcher — Rust core, Oxide extractors, multi-provider search, token-aware truncation"
 readme = "README.md"
@@ -52,10 +52,14 @@ Changelog = "https://github.com/opticsWolf/gossamer/releases"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.0"]
-# Stealth headless rendering fallback (fetch_smart_page / use_smart=True).
-# Not a hard dependency: PyPI has no Linux wheels for browser-oxide, and the
-# code degrades gracefully to the static fetch path when it is absent.
-browser = ["browser-oxide>=0.1"]
+# Hardened headless rendering (fetch_smart_page / use_smart="browser").
+# Only install the sidecar wheel on platforms that publish one; unsupported
+# platforms keep the static fetch path instead of failing the extra.
+browser = [
+    "gossamer-browser>=0.2.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "gossamer-browser>=0.2.3; sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64')",
+    "gossamer-browser>=0.2.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
 # PDF/Office extraction; the package imports fine without them, but
 # extract_document / extract_document_structured require this extra.
 documents = [
@@ -76,6 +80,7 @@ citations = ["citeproc-py>=0.11", "citeproc-py-styles>=0.1.6", "six>=1.16"]
 [project.scripts]
 gossamer-mcp = "gossamer.launcher:mcp_main"
 gossamer = "gossamer.launcher:main"
+gossamer-browser-install = "gossamer.browser_install:main"
 # Legacy alias from the stitch-web-researcher era; harmless to keep.
 stitch-web-researcher-mcp = "gossamer.launcher:mcp_main"
 
