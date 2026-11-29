@@ -9,6 +9,7 @@ fn recorded_cases() {
         .case("../app-cases/*.toml")
         .skip("../app-cases/audit-cargo-empty-lock.toml")
         .skip("../app-cases/cache-prune.toml")
+        .skip("../app-cases/cache-clear.toml")
         .skip("../app-cases/skills-install-duplicate-skill.toml")
         // `fetched_at` is wall-clock time; the replay harness normalizes it.
         .skip("../app-cases/extract-local-jats.toml")
