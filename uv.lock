@@ -2,10 +2,19 @@ version = 1
 revision = 3
 requires-python = ">=3.10"
 resolution-markers = [
-    "python_full_version >= '3.14'",
+    "python_full_version >= '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version >= '3.14' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version >= '3.14' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version >= '3.14' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version >= '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version >= '3.14' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.14' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
-    "python_full_version < '3.11'",
+    "python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
+    "python_full_version < '3.11' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version < '3.11' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version < '3.11' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version < '3.11' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version < '3.11' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version < '3.11' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version < '3.11' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version < '3.11' and sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 
 [[package]]
@@ -38,16 +47,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
-]
-
-[[package]]
-name = "browser-oxide"
-version = "0.1.3"
-source = { registry = "https://pypi.org/simple" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/fe/8a3793d5a4abc1561b596a751293dbfdca07b9de9d468037846d7b0d97c2/browser_oxide-0.1.3-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ee70ead3fbb916bc9d1cd5e347cdc1e94f4d2d234d739044ddbece44ecd2202c", size = 31350854, upload-time = "2026-07-28T04:08:40.198Z" },
-    { url = "https://files.pythonhosted.org/packages/e3/63/6d488578c55c0cbf2d8cab36ae348d6a6ad3b7cee13a3b2e012df71d7497/browser_oxide-0.1.3-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:06de285c6dde122b243d958fe28e2bd2e1cadf3ffc79f09b2187a7381d7e49d1", size = 30275030, upload-time = "2026-07-28T04:08:42.865Z" },
-    { url = "https://files.pythonhosted.org/packages/25/bb/427da9616beacb8857263998c0d49a93b11bc15fe7adc44c6315babb3098/browser_oxide-0.1.3-cp38-abi3-win_amd64.whl", hash = "sha256:e849af65c638b2ec24cb3ad67cf9e70ad0f5d35a3f20d7890a0d7f8046878cb6", size = 30076102, upload-time = "2026-07-28T04:08:45.818Z" },
 ]
 
 [[package]]
@@ -450,8 +449,18 @@ wheels = [
 ]
 
 [[package]]
+name = "gossamer-browser"
+version = "0.2.3"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/63/8e/fc747a9863027fe86c806a2bab1ff0f901e789da6ac4749ed513b44410f0/gossamer_browser-0.2.3-py3-none-macosx_11_0_arm64.whl", hash = "sha256:51ff681ada1fa192e2d23e0b163c827983e6732f3c193147190e0aae3f288bfe", size = 29096360, upload-time = "2026-11-29T22:12:07.361Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/09/514c3b26c7bea5a57a350471613cf4994f098ff1660b6ea08f921972ba30/gossamer_browser-0.2.3-py3-none-manylinux_2_35_x86_64.whl", hash = "sha256:2dd88d3ea639590bfa7bdf689ac0c33d321f7e77c82296eaaf4d444bffbbc0db", size = 33340856, upload-time = "2026-11-29T22:12:10.095Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/57/02a4e1eb61959140af4500e5acb46fc1efa12242e7dc2764441b234167ea/gossamer_browser-0.2.3-py3-none-win_amd64.whl", hash = "sha256:7c6e6c4bbc906518d29c5282894d075a8f607a000ec3aaa20ed9f0f62991e2ec", size = 29222540, upload-time = "2026-11-29T22:12:12.838Z" },
+]
+
+[[package]]
 name = "gossamer-web"
-version = "0.9.25"
+version = "0.13.0"
 source = { editable = "." }
 dependencies = [
     { name = "ddgs" },
@@ -462,7 +471,7 @@ dependencies = [
 
 [package.optional-dependencies]
 browser = [
-    { name = "browser-oxide" },
+    { name = "gossamer-browser", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'win32')" },
 ]
 citations = [
     { name = "citeproc-py" },
@@ -482,14 +491,16 @@ mcp = [
 
 [package.metadata]
 requires-dist = [
-    { name = "browser-oxide", marker = "extra == 'browser'", specifier = ">=0.1" },
     { name = "citeproc-py", marker = "extra == 'citations'", specifier = ">=0.11" },
     { name = "citeproc-py-styles", marker = "extra == 'citations'", specifier = ">=0.1.6" },
     { name = "ddgs", specifier = ">=2.0" },
+    { name = "gossamer-browser", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'browser'", specifier = ">=0.2.3" },
+    { name = "gossamer-browser", marker = "platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'browser'", specifier = ">=0.2.3" },
+    { name = "gossamer-browser", marker = "(platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'browser') or (platform_machine == 'x86_64' and sys_platform == 'win32' and extra == 'browser')", specifier = ">=0.2.3" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "jailguard", marker = "extra == 'guard'", specifier = ">=0.1.2" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.0" },
-    { name = "office-oxide", marker = "extra == 'documents'", specifier = ">=0.1" },
+    { name = "office-oxide", marker = "extra == 'documents'", specifier = ">=0.1.16" },
     { name = "pdf-oxide", marker = "extra == 'documents'", specifier = ">=0.1" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "six", marker = "extra == 'citations'", specifier = ">=1.16" },
@@ -817,17 +828,17 @@ wheels = [
 
 [[package]]
 name = "office-oxide"
-version = "0.1.8"
+version = "0.1.17"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/bd/d2/d39a449c43c7a35026f36d4021d647b3018f9ee8cd23201ca76a7cc6e799/office_oxide-0.1.8.tar.gz", hash = "sha256:bb1cc81deacc640f14510a65af6ccc789ca212c85fc0c334c3dc8a18d9b29380", size = 316767, upload-time = "2026-07-22T05:28:56.796Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c6/1b/1eb44a26e7ef0f4206d8b9becba12a890865983c4b2bbf6fb5db34519647/office_oxide-0.1.17.tar.gz", hash = "sha256:d21c97d503c55a083c6155d07020d2745dd7fe63a84710556d55f919eea18f17", size = 1280397, upload-time = "2026-11-11T05:01:36.581Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/19/dc/065685b7c3f9db5d00e742f40ee55e5512d000fdec8f840c17d9d8e225e9/office_oxide-0.1.8-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:495a2bcb23fd216751351b2bf8994f4f20297317719c0fee75c424889cbfd489", size = 1288032, upload-time = "2026-07-22T05:28:47.687Z" },
-    { url = "https://files.pythonhosted.org/packages/c7/bf/2a8ffc779dbf8bb3e24baa4e6c786fcb775b44059213ad0d6630ab34674b/office_oxide-0.1.8-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:2179881fa81ef1ac590ba23ff088023629a110163d2ee28793a2c196acaf6994", size = 1249162, upload-time = "2026-07-22T05:28:48.922Z" },
-    { url = "https://files.pythonhosted.org/packages/23/bd/e38e100f99c93a94e4091319b205abfe7ed1fc37d3f664a22bee870af56b/office_oxide-0.1.8-cp38-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:85b3b4df9bfffd0f27634d918176cb0c7bdb797824222eac50c47ae5dfaf51c0", size = 1286503, upload-time = "2026-07-22T05:28:49.912Z" },
-    { url = "https://files.pythonhosted.org/packages/0a/13/e2a2ed1a188da6c2c31f8e87a6a0066d243053b5efa4c15e55640503e9cd/office_oxide-0.1.8-cp38-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:cd1cfa7059d5f9dd16ce27a41d35a6454dcb4e1385d0edf03511c24cadd4bab1", size = 1313695, upload-time = "2026-07-22T05:28:51.237Z" },
-    { url = "https://files.pythonhosted.org/packages/1e/7e/ad5d1e425052b87cdb8f16610e145f8a475211487533c0a1adbeda905713/office_oxide-0.1.8-cp38-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:637200bcb0aa79b353a4b9a04d0172418423b865afe88006af6071a79c63eb20", size = 1464291, upload-time = "2026-07-22T05:28:52.53Z" },
-    { url = "https://files.pythonhosted.org/packages/4a/74/f1db5b37e209671005535e2dccf49dde8d8640cf1b0c9857c4a4acb15a0b/office_oxide-0.1.8-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:e2171d38d0c21da9fe09c71e8747cd7b5072519b8f7330b4a010366e3dc3c733", size = 1527777, upload-time = "2026-07-22T05:28:54.111Z" },
-    { url = "https://files.pythonhosted.org/packages/ce/e6/8690f216067dadb54336d89a8b0adadb91339c47b208f71437ffb7c16de1/office_oxide-0.1.8-cp38-abi3-win_amd64.whl", hash = "sha256:53e557be8c86946731f295a731052c35ab090bb3bda01dae4c1b212dd00888b6", size = 1268448, upload-time = "2026-07-22T05:28:55.785Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/19/ccf8e54273f551653e4a6156a47d84b9c80793e45b1f62ea1cd4fcb5c666/office_oxide-0.1.17-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:9e8a60808f033c10bf095edc011c9ac4a840986ce288f128e30a21d0e40f2be5", size = 2633030, upload-time = "2026-11-11T05:01:27.325Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/89/44d1c944e577d7ce9784fc49010e2d8679e0a73e29bf358190f4814b9eb7/office_oxide-0.1.17-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:4968175fa2df94e91c32b0603b2a423f43e9e5a12798234827503e43f188ec23", size = 2495385, upload-time = "2026-11-11T05:01:28.565Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/74/5415fb2c35abe57c5f516630a6cc13b9b5f1cda992cd098c5e01bdcdd36c/office_oxide-0.1.17-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:70881a964685c70ff69ab859ae70b565a9d5a311e56e0632b89673fdd9563111", size = 2578762, upload-time = "2026-11-11T05:01:29.857Z" },
+    { url = "https://files.pythonhosted.org/packages/76/c1/55ff12a16a40dcebb113a264a8fa9fba7f5a40723f8963f2f96606705f96/office_oxide-0.1.17-cp310-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:bbd5e591abbd778039edb6a1d1da8a6b9ba836bcd1a8d5aea47e70873fa921fa", size = 2713673, upload-time = "2026-11-11T05:01:31.246Z" },
+    { url = "https://files.pythonhosted.org/packages/59/c6/79701a9e1c582b7c943c0b866e5045143bfb3e90ef951cc2b455c313bade/office_oxide-0.1.17-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:082461117c6228212e5ed472aa699acffa37f4b01320d0bc8463774fbb07fb24", size = 2757565, upload-time = "2026-11-11T05:01:32.518Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/a0/87f470564c6dc3378d6a7905e842973b0fdf58b135c91acb5c4e0d5436ee/office_oxide-0.1.17-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:b5d22d38117fb1bd7050376b8db5b8b17fc9cc4ee36c2337391fb3eb7091f6bb", size = 2930148, upload-time = "2026-11-11T05:01:33.94Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/51/4660cd91b7cfa9d0374cc1d64cd0bd138343981fb0063110adbd8247c510/office_oxide-0.1.17-cp310-abi3-win_amd64.whl", hash = "sha256:889e1d1ce4c6f85f470ff518786bf00f85305940143818ad81dd8f73c853a6d6", size = 2820451, upload-time = "2026-11-11T05:01:35.248Z" },
 ]
 
 [[package]]
@@ -1243,7 +1254,10 @@ name = "rpds-py"
 version = "0.30.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version < '3.11'",
+    "python_full_version < '3.11' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version < '3.11' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version < '3.11' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version < '3.11' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version < '3.11' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version < '3.11' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version < '3.11' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version < '3.11' and sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/20/af/3f2f423103f1113b36230496629986e0ef7e199d2aa8392452b484b38ced/rpds_py-0.30.0.tar.gz", hash = "sha256:dd8ff7cf90014af0c0f787eea34794ebf6415242ee1d6fa91eaba725cc441e84", size = 69469, upload-time = "2025-11-30T20:24:38.837Z" }
 wheels = [
@@ -1368,9 +1382,15 @@ name = "rpds-py"
 version = "2026.6.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
+    "python_full_version >= '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version >= '3.14' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version >= '3.14' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version >= '3.14' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version >= '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version >= '3.14' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.14' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
+    "python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "(python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'AMD64' and sys_platform == 'win32') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'win32')",
+    "python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "(python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'AMD64' and platform_machine != 'x86_64' and sys_platform == 'win32') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.11' and python_full_version < '3.14' and platform_machine != 'x86_64' and sys_platform == 'linux') or (python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/aa/2a/9618a122aeb2a169a28b03889a2995fe297588964333d4a7d67bdf46e147/rpds_py-2026.6.3.tar.gz", hash = "sha256:1cebd1337c242e4ec2293e541f712b2da849b29f48f0c293684b71c0632625d4", size = 64051, upload-time = "2026-06-30T07:17:53.009Z" }
 wheels = [
