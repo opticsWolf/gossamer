@@ -13,4 +13,4 @@ flate2 = "1"
 port-error = { path = "../port-error" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 tar = "0.4"
-zip = "2"
+zip = "9"

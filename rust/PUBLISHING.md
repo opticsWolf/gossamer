@@ -38,6 +38,21 @@ cargo install gossamer-web --features dev-tools
 `dev-tools` enables `benchmarks`, `audit-cargo`, and
 `verify-bundled-assets`. Those commands are not needed to use gossamer.
 
+## Dependency audit
+
+CI audits both lock files against OSV and fails on any advisory that is not
+explicitly allowlisted:
+
+```bash
+python scripts/audit_cargo.py rust/python-bindings/Cargo.lock
+python scripts/audit_cargo.py rust/Cargo.lock
+```
+
+`scripts/audit_allowlist.json` records the package, advisory IDs, reason, and
+a review expiry for each accepted transitive advisory. The script exits `2`
+when the allowlist has expired, so the list cannot silently rot. Re-run both
+commands before a release; remove entries as dependencies are upgraded.
+
 ## Before publishing
 
 ```bash

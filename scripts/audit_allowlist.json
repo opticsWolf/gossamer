@@ -1,0 +1,62 @@
+{
+  "reviewed": "2026-11-29",
+  "expires": "2027-02-28",
+  "reason": "Transitive advisories with no fixed upgrade on the supported lines; re-review by the expiry date or earlier when the dependency moves.",
+  "packages": [
+    {
+      "package": "chrono",
+      "ids": ["RUSTSEC-2026-0543"],
+      "reason": "Unmaintained; pulled in by pdf_oxide 0.3.x for PDF dates. No maintained fork in the locked graph."
+    },
+    {
+      "package": "fxhash",
+      "ids": ["RUSTSEC-2025-0057"],
+      "reason": "Unmaintained; pulled in by scraper/selectors. Not reachable from untrusted hashing input."
+    },
+    {
+      "package": "humantime",
+      "ids": ["RUSTSEC-2026-0542"],
+      "reason": "Unmaintained; dev-only dependency of trycmd. Not shipped in the library or binaries."
+    },
+    {
+      "package": "pyo3",
+      "ids": [
+        "GHSA-36hh-v3qg-5jq4",
+        "GHSA-chgr-c6px-7xpp",
+        "RUSTSEC-2026-0176",
+        "RUSTSEC-2026-0177"
+      ],
+      "reason": "Fixed only in PyO3 0.29; the supported abi3-py38 binding line is 0.27. The affected list/tuple iterator helpers and PyCFunction closures are not used by the generated wrappers."
+    },
+    {
+      "package": "ttf-parser",
+      "ids": ["RUSTSEC-2026-0192"],
+      "reason": "Unmaintained; pulled in by pdf_oxide for embedded font inspection. No replacement exists in the locked graph."
+    },
+    {
+      "package": "unic-char-property",
+      "ids": ["RUSTSEC-2025-0081"],
+      "reason": "Unmaintained; Unicode table used by unic-ucd-category. Tables are static and not attacker-controlled."
+    },
+    {
+      "package": "unic-char-range",
+      "ids": ["RUSTSEC-2025-0075"],
+      "reason": "Unmaintained; Unicode table used by unic-ucd-category. Tables are static and not attacker-controlled."
+    },
+    {
+      "package": "unic-common",
+      "ids": ["RUSTSEC-2025-0080"],
+      "reason": "Unmaintained; Unicode table used by unic-ucd-category. Tables are static and not attacker-controlled."
+    },
+    {
+      "package": "unic-ucd-category",
+      "ids": ["RUSTSEC-2025-0094"],
+      "reason": "Unmaintained; static Unicode category tables used by the classifier. A maintained replacement is tracked separately."
+    },
+    {
+      "package": "unic-ucd-version",
+      "ids": ["RUSTSEC-2025-0098"],
+      "reason": "Unmaintained; Unicode table used by unic-ucd-category. Tables are static and not attacker-controlled."
+    }
+  ]
+}

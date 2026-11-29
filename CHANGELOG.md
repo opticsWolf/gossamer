@@ -4,6 +4,16 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
+## [Unreleased]
+
+- **Dependency audit is now blocking.** CI audits both `rust/python-bindings/Cargo.lock`
+  and `rust/Cargo.lock` against OSV; new advisories fail unless they are in
+  `scripts/audit_allowlist.json` with an expiry date.
+- Upgraded the `dev-tools` archive dependency from `zip` 2.6.1 to 9.9.0,
+  removing the ZIP extraction advisories, and patched `cookie` 0.18.2 to
+  0.18.3 (private nonce reuse after fork). The `verify-bundled-assets` API
+  change is covered by its existing wheel/sdist fixture tests.
+
 ## [0.13.0] — hardened browser sidecar and Rust search-provider parity (2026-11-29)
 
 - **Python browser extra switched to the sidecar:** `gossamer-web[browser]`

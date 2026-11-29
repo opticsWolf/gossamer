@@ -151,17 +151,18 @@ jobs:
           /tmp/auditenv/bin/pip install --quiet -e ".[mcp,documents]"
           /tmp/auditenv/bin/pip-audit
 
-      # Audit the Rust dependency tree (Cargo.lock) against OSV — the same
-      # database pip-audit uses, which mirrors RustSec. Stdlib-only script,
-      # no cargo toolchain step (cargo-audit's crates.io release is stale and
-      # its prebuilt binaries are a moving target).
-      # The Python binding lock currently exposes RustSec advisories in
-      # transitive dependencies (chrono/fxhash/ttf-parser/unic-*/pyo3 0.27).
-      # They have no fixed upgrade on the current PyO3 line; keep the step
-      # visible in the log but non-blocking until the dependency set moves.
-      - name: cargo audit (OSV) [advisory]
-        continue-on-error: true
-        run: python scripts/audit_cargo.py rust/python-bindings/Cargo.lock
+      # Audit both locks against OSV — the same database pip-audit uses,
+      # which mirrors RustSec. Stdlib-only script, no cargo toolchain step
+      # (cargo-audit's crates.io release is stale and its prebuilt binaries
+      # are a moving target).
+      # Unmaintained transitive packages and PyO3 0.27 advisories are
+      # explicitly allowlisted in scripts/audit_allowlist.json with an expiry
+      # date; any new advisory fails the job. Re-review when the date passes
+      # or the dependency moves.
+      - name: cargo audit (OSV)
+        run: |
+          python scripts/audit_cargo.py rust/python-bindings/Cargo.lock
+          python scripts/audit_cargo.py rust/Cargo.lock
 
   lint:
     runs-on: ubuntu-latest

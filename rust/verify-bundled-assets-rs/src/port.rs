@@ -109,7 +109,11 @@ fn payloads(artifact: &Path) -> Result<HashMap<String, Vec<u8>>, PortError> {
             let mut entry = archive
                 .by_index(index)
                 .map_err(|error| PortError::new(ErrorKind::Value, error.to_string()))?;
-            let Some(required) = required_name(entry.name()) else {
+            let name = entry
+                .name()
+                .map_err(|error| PortError::new(ErrorKind::Value, error.to_string()))?
+                .into_owned();
+            let Some(required) = required_name(&name) else {
                 continue;
             };
             let mut payload = Vec::new();

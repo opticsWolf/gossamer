@@ -53,7 +53,7 @@ tokio = { version = "1", features = ["full"] }
 unic-ucd-category = "0.9"
 unicode-normalization = "0.1"
 url = "2.5"
-zip = { version = "2", optional = true }
+zip = { version = "9", optional = true }
 
 [dev-dependencies]
 trycmd = "1"
