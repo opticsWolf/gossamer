@@ -61,3 +61,4 @@ rust/core/target/
 # Cargo targets under the Rust workspace
 rust/target/
 rust/*/target/
+rust/browser-sidecar/dist-wheel/

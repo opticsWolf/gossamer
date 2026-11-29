@@ -35,6 +35,14 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   an upstream issue draft: `docs/browser_oxide_crash.md`. Live browser tests
   now use Hacker News instead of the known-crashing `example.com`.
 
+### Browser sidecar release
+
+- The combined `Release` workflow now packages and publishes the optional
+  `gossamer-browser` sidecar as platform wheels for Linux x86_64, Windows
+  x86_64, and macOS arm64 on `browser-sidecar-v*` tags, alongside the existing
+  GitHub binary assets. The wheel installs a `gossamer-browser` console script
+  wrapping the bundled native executable.
+
 ### Rust crate packaging
 
 - `rust/core` is now the single publishable `gossamer-web` package with the

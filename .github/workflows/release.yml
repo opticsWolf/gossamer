@@ -1,33 +1,61 @@
 name: Release
 
-# Publishing happens on version tag push (e.g. `git tag v0.9.0 && git push
-# origin v0.9.0`). The tag MUST match the binding Cargo.toml/pyproject.toml — enforced
+# Publishing happens on version tag pushes:
+#   v*.*.*              -> gossamer-web wheel/sdist
+#   browser-sidecar-v*  -> gossamer-browser sidecar wheels and GitHub assets
+#
+# The tag MUST match the relevant Cargo.toml/pyproject.toml version; enforced
 # by the check-tag job below.
 
 on:
   push:
     tags:
       - 'v*.*.*'
+      - 'browser-sidecar-v*'
 
 jobs:
   check-tag:
     runs-on: ubuntu-latest
+    outputs:
+      kind: ${{ steps.tag.outputs.kind }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Tag matches package version
+        id: tag
         run: |
-          TAG="${GITHUB_REF#refs/tags/v}"
-          CARGO=$(grep '^version' rust/python-bindings/Cargo.toml | head -1 | cut -d'"' -f2)
-          PYPROJ=$(grep '^version' pyproject.toml | head -1 | cut -d'"' -f2)
-          echo "tag=$TAG cargo=$CARGO pyproject=$PYPROJ"
-          [ "$TAG" = "$CARGO" ] && [ "$TAG" = "$PYPROJ" ] || {
-            echo "::error::tag v$TAG != rust/python-bindings/Cargo.toml ($CARGO) / pyproject.toml ($PYPROJ)"
-            exit 1
-          }
+          REF="${GITHUB_REF#refs/tags/}"
+          case "$REF" in
+            browser-sidecar-v*)
+              TAG="${REF#browser-sidecar-v}"
+              CARGO=$(grep '^version' rust/browser-sidecar/Cargo.toml | head -1 | cut -d'"' -f2)
+              echo "tag=$REF cargo=$CARGO"
+              [ "$TAG" = "$CARGO" ] || {
+                echo "::error::tag $REF != rust/browser-sidecar/Cargo.toml ($CARGO)"
+                exit 1
+              }
+              echo "kind=sidecar" >> "$GITHUB_OUTPUT"
+              ;;
+            v*)
+              TAG="${REF#v}"
+              CARGO=$(grep '^version' rust/python-bindings/Cargo.toml | head -1 | cut -d'"' -f2)
+              PYPROJ=$(grep '^version' pyproject.toml | head -1 | cut -d'"' -f2)
+              echo "tag=$TAG cargo=$CARGO pyproject=$PYPROJ"
+              [ "$TAG" = "$CARGO" ] && [ "$TAG" = "$PYPROJ" ] || {
+                echo "::error::tag v$TAG != rust/python-bindings/Cargo.toml ($CARGO) / pyproject.toml ($PYPROJ)"
+                exit 1
+              }
+              echo "kind=gossamer" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::unsupported release tag: $REF"
+              exit 1
+              ;;
+          esac
 
   build-wheels:
     needs: check-tag
+    if: needs.check-tag.outputs.kind == 'gossamer'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -75,6 +103,7 @@ jobs:
 
   build-sdist:
     needs: check-tag
+    if: needs.check-tag.outputs.kind == 'gossamer'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +119,7 @@ jobs:
       - name: Install maturin
         run: pip install "maturin>=1.0,<2.0"
 
-      # No git dependencies remain (meta_oxide is vendored), so only
+      # No git dependencies remain (meta_oxide is embedded), so only
       # crates.io access is needed. sdist consumers rebuild from
       # source, so network here is expected.
       - name: Build sdist
@@ -106,9 +135,9 @@ jobs:
           path: dist/*.tar.gz
 
   publish:
-    needs: [build-wheels, build-sdist]
+    needs: [check-tag, build-wheels, build-sdist]
+    if: needs.check-tag.outputs.kind == 'gossamer'
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write    # GitHub Release
       id-token: write    # PyPI Trusted Publishing (OIDC, no secret)
@@ -155,6 +184,202 @@ jobs:
         if: steps.oidc.outcome == 'failure' && steps.token.outputs.has == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+
+      - name: Publish outcome
+        run: |
+          if [ "${{ steps.oidc.outcome }}" = "success" ]; then
+            echo "PyPI publish: trusted publishing OK"
+          elif [ "${{ steps.token.outputs.has }}" = "true" ]; then
+            echo "PyPI publish: API token path taken (check step above)"
+          else
+            echo "::notice::PyPI publish skipped — no trusted publisher and no PYPI_API_TOKEN secret. Wheels are on the GitHub Release."
+          fi
+
+  build-sidecar:
+    needs: check-tag
+    if: needs.check-tag.outputs.kind == 'sidecar'
+    name: Build sidecar ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: Linux x86_64
+            platform-tag: manylinux_2_35_x86_64
+            artifact: gossamer-browser-linux-x86_64
+            binary: target/release/gossamer-browser
+            package: gossamer-browser-linux-x86_64
+          - os: windows-latest
+            name: Windows x86_64
+            platform-tag: win_amd64
+            artifact: gossamer-browser-windows-x86_64
+            binary: target/release/gossamer-browser.exe
+            package: gossamer-browser-windows-x86_64.exe
+          - os: macos-latest
+            name: macOS arm64
+            platform-tag: macosx_11_0_arm64
+            artifact: gossamer-browser-macos-arm64
+            binary: target/release/gossamer-browser
+            package: gossamer-browser-macos-arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm clang libclang-dev llvm-dev cmake ninja-build perl pkg-config libfreetype6-dev libfontconfig1-dev libfontconfig-dev
+          echo "LIBCLANG_PATH=$(llvm-config --libdir)" >> "$GITHUB_ENV"
+
+      - name: Install native build dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install nasm llvm --no-progress -y
+          "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Install native build dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install nasm llvm cmake ninja pkg-config freetype fontconfig
+          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/browser-sidecar/target
+          key: ${{ runner.os }}-browser-sidecar-${{ hashFiles('rust/browser-sidecar/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-browser-sidecar-
+
+      - name: Build sidecar
+        working-directory: rust/browser-sidecar
+        env:
+          CARGO_TARGET_DIR: target
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --release --locked
+
+      - name: Smoke check
+        working-directory: rust/browser-sidecar
+        shell: bash
+        run: |
+          test -f "${{ matrix.binary }}"
+          set +e
+          echo '{}' | "${{ matrix.binary }}" > /tmp/gossamer-browser-smoke.json
+          code=$?
+          set -e
+          echo "sidecar exit=$code"
+          cat /tmp/gossamer-browser-smoke.json || true
+          grep -q '"ok":false' /tmp/gossamer-browser-smoke.json
+
+      - name: Sign sidecar (macOS)
+        if: runner.os == 'macOS'
+        working-directory: rust/browser-sidecar
+        run: codesign --force --sign - "${{ matrix.binary }}"
+
+      - name: Build PyPI wheel
+        env:
+          PLATFORM_TAG: ${{ matrix.platform-tag }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('rust/browser-sidecar/Cargo.toml','rb'))['package']['version'])")
+          python rust/browser-sidecar/packaging/build_wheel.py \
+            --binary "rust/browser-sidecar/$BINARY" \
+            --platform-tag "$PLATFORM_TAG" \
+            --version "$VERSION" \
+            --out-dir dist
+
+      - name: Auditwheel repair (Linux)
+        if: runner.os == 'Linux'
+        env:
+          PLATFORM_TAG: ${{ matrix.platform-tag }}
+        run: |
+          python -m pip install auditwheel
+          auditwheel repair --plat "$PLATFORM_TAG" -w wheelhouse dist/*.whl
+          rm -rf dist
+          mv wheelhouse dist
+
+      - name: Stage raw release asset
+        run: |
+          mkdir -p release-assets
+          cp "rust/browser-sidecar/${{ matrix.binary }}" "release-assets/${{ matrix.package }}"
+
+      - name: Upload sidecar wheel and binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-${{ runner.os }}
+          path: |
+            dist/*.whl
+            release-assets/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-browser:
+    needs: [check-tag, build-sidecar]
+    if: needs.check-tag.outputs.kind == 'sidecar'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write    # GitHub Release
+      id-token: write    # PyPI Trusted Publishing (OIDC, no secret)
+
+    steps:
+      - name: Download sidecar artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sidecar-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Split wheels and release assets
+        run: |
+          mkdir -p dist release-assets
+          find artifacts -name '*.whl' -exec cp {} dist/ \;
+          find artifacts -type f ! -name '*.whl' -exec cp {} release-assets/ \;
+          ls -l dist release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*
+            release-assets/*
+          generate_release_notes: true
+
+      - name: Check PyPI token
+        id: token
+        env:
+          TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Publish to PyPI (trusted publishing)
+        id: oidc
+        continue-on-error: true
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+
+      - name: Publish to PyPI (API token)
+        if: steps.oidc.outcome == 'failure' && steps.token.outputs.has == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
           password: ${{ secrets.PYPI_API_TOKEN }}
 
       - name: Publish outcome

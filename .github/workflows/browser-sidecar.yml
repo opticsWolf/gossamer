@@ -1,12 +1,13 @@
 name: Browser sidecar
 
+# Tag releases are built and published by the combined Release workflow.
+# This workflow keeps branch/manual artifact builds for iteration.
+
 on:
   workflow_dispatch:
   push:
     branches:
       - dev_rustify
-    tags:
-      - "browser-sidecar-v*"
 
 permissions:
   contents: read
@@ -24,19 +25,27 @@ jobs:
             artifact: gossamer-browser-linux-x86_64
             binary: target/release/gossamer-browser
             package: gossamer-browser-linux-x86_64
+            platform-tag: linux_x86_64
           - os: windows-latest
             name: Windows x86_64
             artifact: gossamer-browser-windows-x86_64
             binary: target/release/gossamer-browser.exe
             package: gossamer-browser-windows-x86_64.exe
+            platform-tag: win_amd64
           - os: macos-latest
             name: macOS arm64
             artifact: gossamer-browser-macos-arm64
             binary: target/release/gossamer-browser
             package: gossamer-browser-macos-arm64
+            platform-tag: macosx_11_0_arm64
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -101,6 +110,13 @@ jobs:
         working-directory: rust/browser-sidecar
         run: codesign --force --sign - "${{ matrix.binary }}"
 
+      - name: Build PyPI wheel (smoke)
+        run: |
+          python rust/browser-sidecar/packaging/build_wheel.py \
+            --binary "rust/browser-sidecar/${{ matrix.binary }}" \
+            --platform-tag "${{ matrix.platform-tag }}" \
+            --out-dir rust/browser-sidecar/dist-wheel
+
       - name: Stage sidecar
         working-directory: rust/browser-sidecar
         shell: bash
@@ -116,22 +132,3 @@ jobs:
           path: rust/browser-sidecar/dist/${{ matrix.package }}
           if-no-files-found: error
           retention-days: 30
-
-  release:
-    name: Attach sidecars to release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: sidecars
-          merge-multiple: true
-
-      - name: Publish release assets
-        uses: softprops/action-gh-release@v2
-        with:
-          files: sidecars/*

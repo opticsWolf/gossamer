@@ -61,3 +61,30 @@ gossamer-mcp
 build/install `gossamer-browser` separately from `rust/browser-sidecar` or use
 the platform wheel/release artifact described in the sidecar README. The main
 crate always degrades to the static fetch path when no sidecar is present.
+
+
+## Browser sidecar wheel
+
+The combined **Release** workflow (`.github/workflows/release.yml`) also
+publishes the optional `gossamer-browser` sidecar wheel on
+`browser-sidecar-v*` tags:
+
+```bash
+git tag browser-sidecar-v0.2.0
+git push origin browser-sidecar-v0.2.0
+```
+
+The tag must equal `rust/browser-sidecar/Cargo.toml`. The workflow builds
+Linux x86_64, Windows x86_64, and macOS arm64, then publishes the wheels to
+PyPI and attaches both wheels and raw binaries to the GitHub release. The
+separate `.github/workflows/browser-sidecar.yml` workflow only keeps
+branch/manual artifact builds.
+
+PyPI trusted publishing must be configured for the `gossamer-browser` project
+with workflow name `Release` (and environment `pypi` if that is configured on
+the project). If trusted publishing is unavailable, the workflow falls back to
+`PYPI_API_TOKEN`.
+
+The wheel installs a `gossamer-browser` console script wrapping the bundled
+native executable. The Rust CLI looks for that name on `PATH` or next to the
+running executable.

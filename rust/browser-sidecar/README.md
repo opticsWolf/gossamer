@@ -32,12 +32,31 @@ The crate is deliberately **not** a member of the main `rust/` workspace: its
 native dependency tree is large and would make the normal workspace gates
 require the browser toolchain. It has its own `Cargo.lock`.
 
-GitHub Actions builds Linux x86_64, Windows x86_64, and macOS arm64 in
-`.github/workflows/browser-sidecar.yml`. The workflow runs on `dev_rustify`
-pushes, on manual dispatch, and on `browser-sidecar-v*` tags. Tag builds attach
-the binaries to a GitHub release. Artifacts from branch builds are retained for
+GitHub Actions builds Linux x86_64, Windows x86_64, and macOS arm64.
+The combined `Release` workflow (`.github/workflows/release.yml`) handles
+`browser-sidecar-v*` tags: it builds the binaries, packages platform wheels,
+publishes them to PyPI as `gossamer-browser`, and attaches both the wheels and
+raw binaries to the GitHub release. `.github/workflows/browser-sidecar.yml`
+keeps branch/manual artifact builds for iteration. Artifacts are retained for
 30 days under names such as `gossamer-browser-macos-arm64` and
 `gossamer-browser-linux-x86_64`.
+
+## PyPI wheel
+
+The sidecar is also published as a platform wheel:
+
+```bash
+pip install gossamer-browser
+```
+
+The wheel installs the `gossamer-browser` console script plus the bundled
+native binary. It is the same executable the Rust CLI discovers, so an
+activated virtualenv normally puts it on `PATH`; otherwise point
+`GOSSAMER_BROWSER_SIDECAR` at the installed script or binary.
+
+Wheel tags are generated for Linux (`manylinux_2_35_x86_64`), Windows
+(`win_amd64`), and macOS (`macosx_11_0_arm64`). macOS Intel x86_64 is not
+built.
 
 ## Protocol
 
