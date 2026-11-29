@@ -9,6 +9,8 @@ fn recorded_cases() {
         .case("../app-cases/*.toml")
         .skip("../app-cases/audit-cargo-empty-lock.toml")
         .skip("../app-cases/cache-prune.toml")
+        // OS resolver wording differs on Linux; the replay harness normalizes transport prose.
+        .skip("../app-cases/example-001-inspect.toml")
         .skip("../app-cases/cache-clear.toml")
         .skip("../app-cases/skills-install-duplicate-skill.toml")
         // `fetched_at` is wall-clock time; the replay harness normalizes it.
