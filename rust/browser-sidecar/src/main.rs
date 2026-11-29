@@ -92,6 +92,106 @@ const BROWSER_HARDENING_SCRIPT: &str = r#"
       }
       return createElement.call(this, name, options);
     };
+
+    const guardMarkup = (value, where) => {
+      if (/<\s*(iframe|frame)(?=[\s>\/])/i.test(String(value))) {
+        throw new Error(`iframes are disabled by gossamer browser policy (${where})`);
+      }
+    };
+    const guardNodes = (nodes) => {
+      for (const node of nodes) {
+        if (isFrame(node)) {
+          throw new Error("iframes are disabled by gossamer browser policy");
+        }
+      }
+    };
+    const patchMarkup = (proto, name) => {
+      try {
+        const desc = Object.getOwnPropertyDescriptor(proto, name);
+        if (!desc || typeof desc.set !== "function") return;
+        Object.defineProperty(proto, name, {
+          configurable: desc.configurable,
+          enumerable: desc.enumerable,
+          get: desc.get,
+          set(value) {
+            guardMarkup(value, name);
+            return desc.set.call(this, value);
+          }
+        });
+      } catch (_) {}
+    };
+    const wrap = (proto, name, check) => {
+      try {
+        const original = proto[name];
+        if (typeof original !== "function") return;
+        proto[name] = function (...args) {
+          check(args);
+          return original.apply(this, args);
+        };
+      } catch (_) {}
+    };
+
+    patchMarkup(Element.prototype, "innerHTML");
+    patchMarkup(Element.prototype, "outerHTML");
+    if (typeof ShadowRoot !== "undefined") {
+      patchMarkup(ShadowRoot.prototype, "innerHTML");
+    }
+
+    wrap(Document.prototype, "createElementNS", (args) => {
+      const tag = String(args[1]).toLowerCase();
+      if (tag === "iframe" || tag === "frame") {
+        throw new Error("iframes are disabled by gossamer browser policy");
+      }
+    });
+    wrap(Document.prototype, "write", (args) => {
+      for (const value of args) guardMarkup(value, "document.write");
+    });
+    wrap(Document.prototype, "writeln", (args) => {
+      for (const value of args) guardMarkup(value, "document.writeln");
+    });
+    wrap(Element.prototype, "insertAdjacentHTML", (args) => {
+      guardMarkup(args[1], "insertAdjacentHTML");
+    });
+    wrap(Element.prototype, "insertAdjacentElement", (args) => {
+      guardNodes([args[1]]);
+    });
+    wrap(Node.prototype, "replaceChild", (args) => {
+      guardNodes([args[0]]);
+    });
+    for (const proto of [
+      Element.prototype,
+      Document.prototype,
+      DocumentFragment.prototype,
+      typeof DocumentFragment !== "undefined" ? DocumentFragment.prototype : null,
+      typeof ShadowRoot !== "undefined" ? ShadowRoot.prototype : null
+    ]) {
+      if (!proto) continue;
+      wrap(proto, "append", (args) => guardNodes(args));
+      wrap(proto, "prepend", (args) => guardNodes(args));
+      wrap(proto, "replaceChildren", (args) => guardNodes(args));
+    }
+    wrap(Element.prototype, "before", (args) => guardNodes(args));
+    wrap(Element.prototype, "after", (args) => guardNodes(args));
+    wrap(Element.prototype, "replaceWith", (args) => guardNodes(args));
+    if (typeof Range !== "undefined") {
+      wrap(Range.prototype, "createContextualFragment", (args) => {
+        guardMarkup(args[0], "createContextualFragment");
+      });
+      wrap(Range.prototype, "insertNode", (args) => {
+        guardNodes([args[0]]);
+      });
+    }
+    if (typeof DOMParser !== "undefined") {
+      wrap(DOMParser.prototype, "parseFromString", (args) => {
+        guardMarkup(args[0], "DOMParser.parseFromString");
+      });
+    }
+
+    Object.defineProperty(globalThis, "__gossamerIframeGuard", {
+      value: true,
+      writable: false,
+      configurable: false
+    });
   } catch (_) {}
 })();
 "#;
@@ -228,7 +328,7 @@ fn render(request: Request) -> (Value, u8) {
         };
 
         match page.evaluate(
-            "typeof globalThis.WebSocket === 'undefined' && typeof globalThis.WebTransport === 'undefined' && typeof globalThis.EventSource === 'undefined' && typeof globalThis.RTCPeerConnection === 'undefined' && document.querySelectorAll('iframe,frame').length === 0",
+            "typeof globalThis.WebSocket === 'undefined' && typeof globalThis.WebTransport === 'undefined' && typeof globalThis.EventSource === 'undefined' && typeof globalThis.RTCPeerConnection === 'undefined' && document.querySelectorAll('iframe,frame').length === 0 && globalThis.__gossamerIframeGuard === true",
         ) {
             Ok(value) if value.trim() == "true" => {}
             Ok(value) => {
