@@ -85,7 +85,9 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   fall back to a direct connection.
 - WebSocket, WebTransport, WebRTC, EventSource/SSE, and iframes are disabled
   in the browser runtime because the current engine can bypass an HTTP proxy
-  through them. A hardening probe fails closed if that guard is not active.
+  through them. Frame creation is also blocked through DOM insertion sinks
+  (`innerHTML`, `insertAdjacentHTML`, `document.write`, `append`, `replace*`,
+  and ranges). A hardening probe fails closed if that guard is not active.
 - Automatic browser escalation remains default-off (ADR-019); explicit
   `browser` / `browser-first` use is still opt-in.
 

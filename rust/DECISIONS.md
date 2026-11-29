@@ -415,9 +415,10 @@ Consequences:
   rather than allowing the engine's "bad proxy means direct" fallback.
 - `browser_oxide 0.1.3` WebSocket traffic bypasses its HTTP proxy. Until an
   upstream proxy-aware WebSocket transport exists, the sidecar installs a
-  pre-script hardening guard that removes WebSocket, WebTransport, WebRTC, EventSource/SSE,
-  and iframe paths and fails the render if a probe cannot confirm the guard.
-  This is a capability reduction, not a transparent proxy.
+  pre-script hardening guard that removes WebSocket, WebTransport, WebRTC,
+  EventSource/SSE, and iframe paths, blocks DOM frame-insertion sinks, and
+  fails the render if a probe cannot confirm the guard. This is a capability
+  reduction, not a transparent proxy.
 - Automatic browser escalation remains default-off per ADR-019. Explicit
   `browser` / `browser-first` use is opt-in; enabling automatic fallback
   requires the policy and hardening tests to remain green.

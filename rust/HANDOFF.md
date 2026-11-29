@@ -238,8 +238,8 @@ steps that only the user can perform.
   only ports 80/443, disables HTTP/3, and rejects an inherited
   `BROWSER_OXIDE_PROXY`. WebSocket, WebTransport, WebRTC, EventSource/SSE, and
   iframes are disabled because the current engine bypasses HTTP proxies through
-  them; a hardening probe fails closed. Automatic escalation remains
-  default-off (ADR-019/020).
+  them; DOM frame-insertion sinks are also blocked, and a hardening probe fails
+  closed. Automatic escalation remains default-off (ADR-019/020).
 
 ## Checkpoint rule
 

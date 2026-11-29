@@ -228,7 +228,8 @@ Notes:
   the connect is pinned to the validated IP, and only ports 80/443 are allowed.
   HTTP/3, WebSocket, WebRTC, WebTransport, EventSource/SSE, and iframes are
   disabled in the browser runtime because the current engine can bypass an
-  HTTP proxy through them. Automatic browser escalation remains default-off.
+  HTTP proxy through them. Frame creation through DOM insertion sinks is also
+  blocked. Automatic browser escalation remains default-off.
 
 ---
 

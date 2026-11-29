@@ -172,8 +172,9 @@ the sidecar. The sidecar additionally owns browser egress:
 - Pages cannot use WebSocket, WebTransport, WebRTC, EventSource/SSE, or
   iframes. The current engine's WebSocket and SSE implementations bypass a
   normal HTTP proxy, and iframe realms do not inherit the pre-script guard.
-  The sidecar removes these paths before page scripts run and fails closed if
-  the hardening probe does not confirm their absence.
+  The sidecar removes these paths before page scripts run, blocks frame
+  creation through DOM insertion sinks, and fails closed if the hardening
+  probe does not confirm the guard.
 
 Gossamer's research lane does not need live WebSocket applications. A future
 engine release with proxy-aware WebSocket support can re-enable that transport
