@@ -19,6 +19,18 @@ import pytest
 from gossamer.agent_tools import ToolboxConfig, WebResearcherToolbox
 
 
+@pytest.fixture(autouse=True)
+def _fixed_clock(monkeypatch):
+    """Keep elapsed time deterministic under a loaded CI worker.
+
+    These tests assert how many times the throttle sleeps. With the real
+    clock, a scheduler pause longer than ``fetch_delay`` between two calls
+    makes the repeat visit legitimately skip the sleep and fails the
+    assertion even though the implementation is correct.
+    """
+    monkeypatch.setattr("gossamer.agent_tools.time.time", lambda: 1000.0)
+
+
 def _toolbox(**overrides) -> WebResearcherToolbox:
     cfg = dict(
         cache_dir="/tmp/politeness_cache",
