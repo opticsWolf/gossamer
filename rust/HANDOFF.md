@@ -95,7 +95,7 @@ The PyO3 bindings ship in `v0.12.0`; they are not scheduled for removal in this 
 ## Files that matter now
 
 - Plan/claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–022 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding; ADR-022: one publishable `gossamer-web` crate)
+- Decisions: [DECISIONS.md](DECISIONS.md) — ADRs 001–023 (ADR-012: pure core + thin PyO3 wrappers; ADR-013: orchestration cutover order and lift rule; ADR-021: one shipping Python binding; ADR-022: one publishable `gossamer-web` crate; ADR-023: CLI/MCP binaries inside the wheel)
 - Workspace: [Cargo.toml](Cargo.toml) and [.cargo/config.toml](.cargo/config.toml)
 - Measured state: [PORT_MAP.md](PORT_MAP.md)
 - Oracle-only units: [text-links-rs](text-links-rs) and the development shims; not package dependencies

@@ -259,11 +259,13 @@ Consequences:
 ## ADR-016: minimum supported Rust version is 1.97
 
 - Date: 2026-11-27.
-- The `rust/app` package declares `rust-version = "1.97"` and the Linux CI
+- The `rust/core` package declares `rust-version = "1.97"` and the Linux CI
   job builds/tests/clippy-checks the workspace on stable. Rust 1.97 is the
   contractual floor: contributions may not raise it without a new ADR.
 - The legacy root PyO3 wrapper crate remains outside the production launcher
   contract and is retained only as the Python replay oracle until cutover.
+- Amended by ADR-023: the shipping `gossamer-web` wheel bundles the Rust CLI
+  and MCP binaries; the PyO3 bindings remain a supported API.
 
 ## ADR-017: installed commands launch the Rust app
 
@@ -278,6 +280,8 @@ Consequences:
 - PyO3 harness crates and root wrappers stay in the tree as compatibility
   adapters only. Deleting them is deferred until the oracle is no longer
   needed; it is not part of this cutover.
+- Amended by ADR-023: the PyO3 bindings are a supported shipping surface, and
+  the Python CLI/MCP modules are explicitly compatibility/oracle entry points.
 
 ## ADR-018: no separate text-links CLI
 
@@ -329,8 +333,9 @@ Consequences:
   `pyo3/extension-module`.
 - The generated `rust/*-rs` crates are development-only oracle shims. They are
   not packaged in the wheel and are retired after the Python oracle is retired.
-- Deployment remains two products from one core: `rust/app` (Rust binary/crate)
-  and `rust/python-bindings` (wheel).
+- Deployment remains two products from one core: `rust/core` (library plus
+  `gossamer`/`gossamer-mcp` binaries) and `rust/python-bindings` (the
+  `_core` extension). ADR-023 packages both surfaces in one wheel.
 
 ## ADR-022: ship one publishable Rust crate, `gossamer-web`
 
@@ -338,7 +343,7 @@ Consequences:
 - `rust/core` is the single publishable Rust package. It contains the library,
   the `gossamer` CLI binary, the `gossamer-mcp` binary, and the CLI bodies that
   used to live in `rust/app`. `cargo install gossamer-web` installs both
-  commands.
+  commands; the PyPI wheel also bundles them (ADR-023).
 - The four former CLI helper crates (`skills-rs`, `audit-cargo-rs`,
   `benchmarks-rs`, `verify-bundled-assets-rs`) are folded into the binary's
   front-end modules. `port-error` remains an oracle-shim dependency only; the
@@ -355,3 +360,31 @@ Consequences:
   wheel contract are unchanged.
 - `rust/browser-sidecar` remains a separate optional crate and is not part of
   the `gossamer-web` package or its default feature set.
+
+## ADR-023: ship the CLI/MCP binaries inside the Python wheel
+
+- Date: 2026-11-29.
+- `gossamer-web` ships as one hybrid distribution with two native surfaces:
+  the `gossamer._core` PyO3 extension from `rust/python-bindings`, and the
+  standalone `gossamer` / `gossamer-mcp` executables from `rust/core`.
+- Release CI stages the compiled executables in `gossamer/_bin/` before
+  maturin builds the wheel. `gossamer.launcher` resolves, in order:
+  `GOSSAMER_RUST_BIN` (file or directory), the packaged `_bin` directory,
+  then a local `rust/app/target/{release,debug}` checkout build.
+- The PyO3 bindings are a supported shipping API for `import gossamer`, not
+  a temporary compatibility layer. U11 wrapper retirement is not scheduled
+  and would require a new ADR; the generated `rust/*-rs` oracle shims remain
+  development-only and are not packaged.
+- The Python `gossamer/cli.py` and `gossamer/mcp_server.py` modules remain
+  compatibility and parity-oracle entry points. The installed `gossamer` and
+  `gossamer-mcp` commands execute the Rust binaries.
+- PyPI publishes platform wheels only. The sdist is attached to the GitHub
+  release but is not uploaded to PyPI because it cannot carry the
+  platform-specific executables; source users build from the checkout and
+  stage `_bin/` as the release workflow does.
+- Linux executables are built inside the manylinux container so the wheel's
+  glibc requirement matches its platform tag. macOS ships arm64 only; Windows
+  ships x86_64. The wheel is gated by a clean-venv install that exercises
+  imports, CLI help, MCP `initialize`, and a static inspect request.
+- This ADR supersedes the retirement assumptions in ADR-016, ADR-017, and
+  ADR-021; their kernel, launcher, and single-binding decisions remain.

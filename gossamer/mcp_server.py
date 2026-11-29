@@ -1,11 +1,11 @@
 """
-MCP server exposing gossamer as Model Context Protocol tools.
+Compatibility/oracle MCP server exposing gossamer tools.
 
-Runs over stdio so any MCP client (pi, Claude Desktop, Cursor, …) can call
-the web-research toolbox directly:
+The installed ``gossamer-mcp`` command runs the Rust binary. This module
+remains for parity tests and Python-side debugging through
+``python -m gossamer.mcp_server``; it is not the production MCP entry point.
 
-    python -m gossamer.mcp_server
-
+Runs over stdio so any MCP client can call the web-research toolbox directly.
 Requires the optional ``mcp`` dependency (v2):
 
     pip install "gossamer-web[mcp]"   # or: uv pip install "mcp>=2"

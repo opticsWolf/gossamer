@@ -1,4 +1,8 @@
-"""Direct shell access to every toolbox method (no MCP hop).
+"""Compatibility/oracle Python CLI for every toolbox method.
+
+The installed ``gossamer`` command runs the Rust binary. This module remains
+for parity tests and Python-side debugging through ``python -m gossamer.cli``;
+it is not the production CLI entry point.
 
 For harnesses that prefer Bash over MCP (Codex, Claude Code without an MCP
 entry, pi shell commands, cron jobs)::
