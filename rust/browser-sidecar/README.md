@@ -116,6 +116,12 @@ Invalid request (`exit 2`):
 {"ok": false, "error": "invalid request JSON: missing field `url`", "error_type": "InvalidRequest"}
 ```
 
+Security failure (`exit 1`):
+
+```json
+{"ok": false, "error": "browser hardening probe failed: false", "error_type": "SecurityError"}
+```
+
 A native abort/panic has no JSON payload; the parent sees the non-zero exit
 code and stderr tail.
 
@@ -147,10 +153,33 @@ static fetch. Browser escalation policy is still default-off per ADR-019.
 
 ## Security boundary
 
-The sidecar validates only the initial URL scheme. The parent checks the
-initial URL with the normal SSRF policy before spawning it, but **subresource
-requests made by the page are not intercepted**. Do not enable automatic
-browser escalation for untrusted URLs until SSRF-safe request interception
-exists. The sidecar does not solve CAPTCHAs, click consent UI, use real browser
-profiles, or run headful.
+The parent checks the initial URL with the normal SSRF policy before spawning
+the sidecar. The sidecar additionally owns browser egress:
+
+- It starts an authenticated HTTP CONNECT proxy on an ephemeral loopback port
+  and makes that proxy the browser's only HTTP/HTTPS path.
+- Every target is resolved by the proxy, rejected if **any** DNS answer is
+  non-public, and connected by the validated IP. The browser never resolves
+  the target host itself, so redirects and DNS rebinding are re-checked for
+  every request.
+- Blocked ranges include loopback, RFC1918, CGNAT, link-local, cloud metadata,
+  multicast, unspecified, documentation, benchmark, IPv4-mapped IPv6, IPv6
+  ULA/link-local, NAT64, 6to4, Teredo, and ORCHID.
+- Only ports 80 and 443 are allowed. HTTP/3 is disabled explicitly.
+- The proxy is fail-closed. An inherited `BROWSER_OXIDE_PROXY` is rejected
+  rather than allowed to override the policy or fall back to a direct
+  connection.
+- Pages cannot use WebSocket, WebTransport, WebRTC, EventSource/SSE, or
+  iframes. The current engine's WebSocket and SSE implementations bypass a
+  normal HTTP proxy, and iframe realms do not inherit the pre-script guard.
+  The sidecar removes these paths before page scripts run and fails closed if
+  the hardening probe does not confirm their absence.
+
+Gossamer's research lane does not need live WebSocket applications. A future
+engine release with proxy-aware WebSocket support can re-enable that transport
+under the same policy.
+
+Automatic browser escalation is still default-off per ADR-019. Explicit
+`browser` / `browser-first` use is opt-in. The sidecar does not solve CAPTCHAs,
+click consent UI, use real browser profiles, or run headful.
 

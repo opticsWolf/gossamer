@@ -14,9 +14,11 @@
 //! rendered page and `1` for a handled render failure; the parent still owns
 //! the wall-clock timeout and native-crash handling.
 //!
-//! This sidecar checks only the initial URL scheme. The caller must apply the
-//! gossamer SSRF policy before spawning it; browser subresource interception
-//! remains a separate security requirement.
+//! The sidecar also owns browser egress: it starts a fail-closed loopback
+//! CONNECT proxy, validates every target address, pins DNS, disables HTTP/3,
+//! and removes active browser transports that bypass the proxy (WebSocket,
+//! EventSource/SSE, and frames). The parent still performs its own initial-URL
+//! SSRF check.
 
 use std::io::Read;
 use std::process::ExitCode;
@@ -25,6 +27,74 @@ use browser_oxide::stealth::StealthProfile;
 use browser_oxide::{ChallengeVerdict, Page};
 use serde::Deserialize;
 use serde_json::{Value, json};
+
+mod ssrf;
+
+use ssrf::SsrfProxy;
+
+/// Installed before page scripts. WebSocket, SSE, and iframe realms can bypass
+/// a normal HTTP proxy; gossamer's research lane does not need them.
+const BROWSER_HARDENING_SCRIPT: &str = r#"
+(() => {
+  "use strict";
+
+  for (const name of [
+    "WebSocket",
+    "WebSocketStream",
+    "WebTransport",
+    "EventSource",
+    "RTCPeerConnection",
+    "webkitRTCPeerConnection"
+  ]) {
+    try {
+      Object.defineProperty(globalThis, name, {
+        value: undefined,
+        writable: false,
+        configurable: false
+      });
+    } catch (_) {}
+  }
+
+  const isFrame = (node) =>
+    !!node && (node.tagName === "IFRAME" || node.tagName === "FRAME");
+  const removeFrames = () => {
+    try {
+      document.querySelectorAll("iframe,frame").forEach((node) => node.remove());
+    } catch (_) {}
+  };
+
+  removeFrames();
+  try {
+    const observer = new MutationObserver(removeFrames);
+    globalThis.__gossamerFrameObserver = observer;
+    observer.observe(document.documentElement || document, {
+      childList: true,
+      subtree: true
+    });
+  } catch (_) {}
+
+  try {
+    const appendChild = Node.prototype.appendChild;
+    Node.prototype.appendChild = function (node) {
+      if (isFrame(node)) return node;
+      return appendChild.call(this, node);
+    };
+    const insertBefore = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function (node, child) {
+      if (isFrame(node)) return node;
+      return insertBefore.call(this, node, child);
+    };
+    const createElement = Document.prototype.createElement;
+    Document.prototype.createElement = function (name, options) {
+      const tag = String(name).toLowerCase();
+      if (tag === "iframe" || tag === "frame") {
+        throw new Error("iframes are disabled by gossamer browser policy");
+      }
+      return createElement.call(this, name, options);
+    };
+  } catch (_) {}
+})();
+"#;
 
 #[derive(Debug, Deserialize)]
 struct Request {
@@ -135,12 +205,52 @@ fn render(request: Request) -> (Value, u8) {
     };
     let local = tokio::task::LocalSet::new();
     let result = local.block_on(&runtime, async move {
-        let mut page = match Page::navigate(&request.url, profile, iterations).await {
+        let proxy = match SsrfProxy::start() {
+            Ok(proxy) => proxy,
+            Err(error) => return (error_payload("SecurityError", error), 1),
+        };
+        let mut profile = profile;
+        profile.proxy = Some(proxy.url().to_string());
+        profile.allow_http3 = false;
+
+        let mut page = match Page::navigate_with_init(
+            &request.url,
+            profile,
+            iterations,
+            vec![BROWSER_HARDENING_SCRIPT.to_string()],
+        )
+        .await
+        {
             Ok(page) => page,
             Err(error) => {
                 return (error_payload("BrowserRenderError", error.to_string()), 1);
             }
         };
+
+        match page.evaluate(
+            "typeof globalThis.WebSocket === 'undefined' && typeof globalThis.WebTransport === 'undefined' && typeof globalThis.EventSource === 'undefined' && typeof globalThis.RTCPeerConnection === 'undefined' && document.querySelectorAll('iframe,frame').length === 0",
+        ) {
+            Ok(value) if value.trim() == "true" => {}
+            Ok(value) => {
+                return (
+                    error_payload(
+                        "SecurityError",
+                        format!("browser hardening probe failed: {value}"),
+                    ),
+                    1,
+                );
+            }
+            Err(error) => {
+                return (
+                    error_payload(
+                        "SecurityError",
+                        format!("browser hardening probe could not run: {error}"),
+                    ),
+                    1,
+                );
+            }
+        }
+
         let verdict = page.challenge_verdict();
         if verdict.is_challenge() {
             return (challenge_error(verdict), 1);

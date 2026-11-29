@@ -4,10 +4,10 @@
 //! missing sidecar degrades to the existing static path, while a native
 //! browser abort only kills the child process.
 //!
-//! This module deliberately does not implement SSRF filtering for
-//! subresources. The caller must validate the initial URL (the CLI does this
-//! through `RuntimeState::prepare_url`) and browser escalation remains
-//! opt-in until request interception exists.
+//! The caller validates the initial URL (the CLI does this through
+//! `RuntimeState::prepare_url`). The sidecar owns subresource egress with its
+//! SSRF-safe CONNECT proxy (ADR-024); browser escalation remains opt-in until
+//! that policy is covered by live integration tests.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};

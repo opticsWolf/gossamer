@@ -108,8 +108,8 @@ publishes the optional `gossamer-browser` sidecar wheel on
 `browser-sidecar-v*` tags:
 
 ```bash
-git tag browser-sidecar-v0.2.1
-git push origin browser-sidecar-v0.2.1
+git tag browser-sidecar-v0.2.2
+git push origin browser-sidecar-v0.2.2
 ```
 
 The tag must equal `rust/browser-sidecar/Cargo.toml`. The workflow builds

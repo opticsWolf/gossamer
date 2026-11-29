@@ -74,6 +74,21 @@ labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
   `gossamer-browser-{x86_64-unknown-linux-gnu,x86_64-pc-windows-msvc.exe,aarch64-apple-darwin}`;
   the PyPI wheel names are unchanged.
 
+### Browser sidecar SSRF guard (0.2.2)
+
+- The sidecar now starts an authenticated loopback HTTP CONNECT proxy and
+  makes it the browser's only HTTP/HTTPS egress path. Every target is resolved
+  by the proxy, rejected if any DNS answer is non-public, and connected by the
+  validated IP; redirects and subresources are re-checked per request.
+- Only ports 80 and 443 are allowed. HTTP/3 is forced off. An inherited
+  `BROWSER_OXIDE_PROXY` is rejected instead of allowing `browser_oxide` to
+  fall back to a direct connection.
+- WebSocket, WebTransport, WebRTC, EventSource/SSE, and iframes are disabled
+  in the browser runtime because the current engine can bypass an HTTP proxy
+  through them. A hardening probe fails closed if that guard is not active.
+- Automatic browser escalation remains default-off (ADR-019); explicit
+  `browser` / `browser-first` use is still opt-in.
+
 ### Rust crate packaging
 
 - `rust/core` is now the single publishable `gossamer-web` package with the

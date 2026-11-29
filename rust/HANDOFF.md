@@ -229,12 +229,17 @@ steps that only the user can perform.
   x86_64, Windows x86_64, and macOS arm64 artifacts on `dev_rustify` and manual
   dispatch. The combined `Release` workflow handles `browser-sidecar-v*` tags:
   it publishes `gossamer-browser` platform wheels to PyPI and attaches the
-  wheels plus raw binaries to the GitHub release. Sidecar `0.2.1` is also a
-  crates.io package with `cargo-binstall` metadata; raw assets use Rust
+  wheels plus raw binaries to the GitHub release. Sidecar `0.2.1` is also
+  published on crates.io with `cargo-binstall` metadata; raw assets use Rust
   target-triple names, and `Publish crate` publishes the source crate
   separately after the tag release.
-- Security caveat unchanged: subresource requests are not SSRF-intercepted, so
-  automatic escalation remains default-off (ADR-019/020).
+- Sidecar `0.2.2` adds the SSRF guard: an authenticated loopback CONNECT
+  proxy validates every target address/DNS answer, pins the connect IP, allows
+  only ports 80/443, disables HTTP/3, and rejects an inherited
+  `BROWSER_OXIDE_PROXY`. WebSocket, WebTransport, WebRTC, EventSource/SSE, and
+  iframes are disabled because the current engine bypasses HTTP proxies through
+  them; a hardening probe fails closed. Automatic escalation remains
+  default-off (ADR-019/020).
 
 ## Checkpoint rule
 

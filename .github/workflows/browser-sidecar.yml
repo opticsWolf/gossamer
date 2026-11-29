@@ -96,6 +96,13 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: cargo build --release --locked
 
+      - name: Test sidecar proxy policy
+        if: runner.os == 'Linux'
+        working-directory: rust/browser-sidecar
+        env:
+          CARGO_TARGET_DIR: target
+        run: cargo test --locked
+
       - name: Smoke check
         working-directory: rust/browser-sidecar
         env:

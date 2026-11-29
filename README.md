@@ -223,6 +223,12 @@ Notes:
   `GOSSAMER_BROWSER_ISOLATION=0` restores in-process rendering for debugging
   and also restores the host-abort risk. Details and the upstream repro:
   [`docs/browser_oxide_crash.md`](docs/browser_oxide_crash.md).
+- The Rust sidecar enforces an SSRF-safe egress proxy: every HTTP/HTTPS target
+  is resolved and checked against private/loopback/link-local/metadata ranges,
+  the connect is pinned to the validated IP, and only ports 80/443 are allowed.
+  HTTP/3, WebSocket, WebRTC, WebTransport, EventSource/SSE, and iframes are
+  disabled in the browser runtime because the current engine can bypass an
+  HTTP proxy through them. Automatic browser escalation remains default-off.
 
 ---
 

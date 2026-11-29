@@ -311,8 +311,8 @@ Consequences:
   it is absent; `browser-only` keeps the legacy "browser_oxide is not installed"
   error. ADR-019's default-off escalation policy still applies.
 - The parent owns the initial-URL SSRF check and the wall-clock timeout. The
-  sidecar owns rendering and validates only the initial URL scheme. Browser
-  subresource interception remains a prerequisite for automatic escalation.
+  sidecar owns rendering and browser egress; ADR-024 adds the SSRF-safe
+  CONNECT proxy. Automatic browser escalation remains default-off.
 - The sidecar is not a workspace member: its BoringSSL/V8/Skia build needs
   NASM, libclang, CMake, and platform font headers, and must not make the main
   workspace gates depend on that toolchain. It has its own `Cargo.lock`.
@@ -323,6 +323,13 @@ Consequences:
   crates.io as `gossamer-browser` with `cargo-binstall` metadata pointing at
   target-triple GitHub assets. crates.io publication stays a separate manual
   action so a failed source verification cannot block the wheels/binaries.
+- Amended 2026-11-29 (sidecar 0.2.2): the sidecar starts an authenticated
+  loopback CONNECT proxy, pins validated DNS/IPs, restricts ports to 80/443,
+  disables HTTP/3, and rejects inherited `BROWSER_OXIDE_PROXY`. WebSocket,
+  WebTransport, WebRTC, EventSource/SSE, and iframes are disabled because
+  browser_oxide 0.1.3 can bypass the HTTP proxy through WebSocket/SSE, and
+  iframe realms do not inherit the pre-script guard. Automatic escalation stays off
+  until live policy coverage exists.
 
 ## ADR-021: one shipping Python binding crate
 
@@ -392,3 +399,25 @@ Consequences:
   imports, CLI help, MCP `initialize`, and a static inspect request.
 - This ADR supersedes the retirement assumptions in ADR-016, ADR-017, and
   ADR-021; their kernel, launcher, and single-binding decisions remain.
+
+## ADR-024: SSRF-safe browser egress in the sidecar
+
+- Date: 2026-11-29.
+- The sidecar owns browser egress, not just the initial URL check. It starts an
+  authenticated HTTP CONNECT proxy on an ephemeral loopback port and sets that
+  proxy on the `browser_oxide` profile. The parent's initial-URL SSRF check
+  remains as defense in depth.
+- The proxy resolves every target itself, rejects the whole target if any DNS
+  answer is non-public, and connects to the validated `SocketAddr` rather than
+  re-resolving the hostname. This covers redirects, subresources, and DNS
+  rebinding. Ports are restricted to 80/443 and HTTP/3 is forced off.
+- The proxy is fail-closed. It rejects an inherited `BROWSER_OXIDE_PROXY`
+  rather than allowing the engine's "bad proxy means direct" fallback.
+- `browser_oxide 0.1.3` WebSocket traffic bypasses its HTTP proxy. Until an
+  upstream proxy-aware WebSocket transport exists, the sidecar installs a
+  pre-script hardening guard that removes WebSocket, WebTransport, WebRTC, EventSource/SSE,
+  and iframe paths and fails the render if a probe cannot confirm the guard.
+  This is a capability reduction, not a transparent proxy.
+- Automatic browser escalation remains default-off per ADR-019. Explicit
+  `browser` / `browser-first` use is opt-in; enabling automatic fallback
+  requires the policy and hardening tests to remain green.

@@ -96,6 +96,11 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 - Browser renders are child-process isolated by default: a native
   `browser_oxide` abort/hang becomes `BrowserRenderError`: `browser-first`
   falls back to static; strict browser failures return an error. `GOSSAMER_BROWSER_ISOLATION=0` is debug-only (in-process rendering can kill the host). `GOSSAMER_BROWSER_TIMEOUT` defaults to 45s. See [`browser_oxide_crash.md`](./browser_oxide_crash.md).
+- Rust browser egress is SSRF-guarded: the sidecar resolves and pins every
+  target IP, blocks private/loopback/link-local/metadata ranges, allows only
+  ports 80/443, disables HTTP/3, and disables
+  WebSocket/WebRTC/WebTransport/SSE and iframes. Automatic escalation remains
+  default-off.
 - `GOSSAMER_RUST_BIN` overrides binary discovery when testing a custom CLI/MCP build. The release wheel bundles both binaries under `gossamer/_bin/`.
 - `~/.gossamer/` absent is normal (created only by `keystore --init`).
 - OpenAlex is keyless for casual use; optional `GOSSAMER_OPENALEX_KEY` raises the daily budget. `GOSSAMER_OPENALEX_EMAIL` adds an operator-supplied `mailto` contact; no placeholder is sent. OpenAlex 429s are two documented kinds: per-second (wait a moment) or daily budget (`not_enough_credits` — wait for the reset; the typed error carries `X-RateLimit-Reset` seconds).

@@ -419,6 +419,11 @@ jobs:
         working-directory: rust/browser-sidecar
         run: cargo package --locked --no-verify
 
+      - name: Test sidecar proxy policy
+        if: runner.os == 'Linux'
+        working-directory: rust/browser-sidecar
+        run: cargo test --locked
+
       - name: Smoke check
         working-directory: rust/browser-sidecar
         shell: bash
