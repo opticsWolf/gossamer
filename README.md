@@ -277,8 +277,7 @@ with MCP) → MCP (`directTools`) → `gossamer/skills/gossamer/SKILL.md`
 { "mcpServers": { "gossamer": {
   "command": "gossamer-mcp",
   "args": [],
-  "env": { "GOSSAMER_CACHE_DIR": "~/.gossamer_cache",
-            "GOSSAMER_LOG_LEVEL": "WARNING" },
+  "env": { "GOSSAMER_CACHE_DIR": "~/.gossamer_cache" },
   "directTools": true } } }
 ```
 

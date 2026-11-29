@@ -12,7 +12,7 @@ Planning history: local `planning/` (unsynced).
 | `research_by_category` | `gossamer research QUERY` | `--category`, `--provider`, `--providers` (explicit scholarly merge), `--max-results 5`; OpenAlex-only `--filter` / `--select` / `--title` / `--author`; empty query prints taxonomy |
 | `inspect_html_page` | `gossamer inspect URL` | `--query` (focus slice), `--use-smart auto\|browser\|static`, `--offset 0`, `--max-chunks 1`, `--structured` |
 | `batch_inspect_pages` | `gossamer batch URL…` | same shape per URL, caller order preserved; `--use-smart auto\|browser\|static` (browser = sequential) |
-| `download_file` | `gossamer download URL -o PATH` | `--min-bytes 1`, `--max-bytes 0` (configured cap), `--expect-format auto\|pdf`, `--overwrite`, `--resume`, `--try-mirrors URL…` (caller-supplied, sequential, policy-checked); fresh downloads stream to an atomic file, resume appends with Range/If-Range; does not extract |
+| `download_file` | `gossamer download URL -o PATH` (`--output PATH`) | `--min-bytes 1`, `--max-bytes 0` (configured cap), `--expect-format auto\|pdf`, `--overwrite`, `--resume`, `--try-mirrors URL…` (caller-supplied, sequential, policy-checked); fresh downloads stream to an atomic file, resume appends with Range/If-Range; does not extract |
 | `locate_pdf` | `gossamer locate-pdf DOI` | Returns OpenAlex OA candidates (plus Unpaywall v2 when `GOSSAMER_UNPAYWALL_EMAIL` is set) with source/license/version provenance; does not download |
 | `extract_document` | `gossamer extract SRC` | `--pages 10-20`, `--structured`, `--tables-as json\|markdown\|csv` (Excel tables incl. legacy `.xls`/`.xlsb`; default json, csv = one `## <sheet>` block per sheet), `--store [--store-dir D] [--include-images]` (PDF figures; needs `--store`), `[--prefer-jats \| --no-prefer-jats]` (default on: DOI-resolvable sources try publisher full-text XML first) |
 | `discover_resources` | `gossamer discover URL` | feeds + bounded `/sitemap.xml` probe |
@@ -21,8 +21,10 @@ Planning history: local `planning/` (unsynced).
 | `export_citations` | `gossamer cite` | `--style bibtex\|csl-json\|apa\|mla`, `--enrich`, `--no-dedupe`, `--from-pdf` (cite local PDFs via detected DOI) |
 | `check_sources` | `gossamer check URL…` | `--mode status\|content` |
 
-`--fetch-mode auto|browser|static` sets the render baseline for the whole
-CLI run; `--use-smart` is the per-command override. `auto` is static-first
+All commands accept `--cache-dir DIR`, `--config PATH`, `--keystore PATH`,
+`--log-level LEVEL`, and `--fetch-mode auto|browser|static`; `-h/--help`
+works at every command level. `--fetch-mode` sets the render baseline for the
+whole CLI run; `--use-smart` is the per-command override. `auto` is static-first
 with a stealth fallback, `browser` is stealth-first (static fallback), and
 `static` never renders. A cached page is reused only when its render
 strategy satisfies the request; `fetch_method` reports `static`, `browser`,
