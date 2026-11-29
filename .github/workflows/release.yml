@@ -398,9 +398,11 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             rust/browser-sidecar/target
-          key: ${{ runner.os }}-browser-sidecar-${{ hashFiles('rust/browser-sidecar/Cargo.lock') }}
+          # v2-clang15 deliberately invalidates caches produced with the old
+          # clang 14 / ubuntu-latest toolchain so Skia is rebuilt uniformly.
+          key: ${{ runner.os }}-browser-sidecar-v2-clang15-${{ hashFiles('rust/browser-sidecar/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-browser-sidecar-
+            ${{ runner.os }}-browser-sidecar-v2-clang15-
 
       - name: Build sidecar
         working-directory: rust/browser-sidecar
