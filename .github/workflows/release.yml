@@ -294,6 +294,7 @@ jobs:
         run: codesign --force --sign - "${{ matrix.binary }}"
 
       - name: Build PyPI wheel
+        shell: bash
         env:
           PLATFORM_TAG: ${{ matrix.platform-tag }}
           BINARY: ${{ matrix.binary }}
@@ -316,6 +317,7 @@ jobs:
           mv wheelhouse dist
 
       - name: Stage raw release asset
+        shell: bash
         run: |
           mkdir -p release-assets
           cp "rust/browser-sidecar/${{ matrix.binary }}" "release-assets/${{ matrix.package }}"

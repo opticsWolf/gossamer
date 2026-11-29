@@ -111,6 +111,7 @@ jobs:
         run: codesign --force --sign - "${{ matrix.binary }}"
 
       - name: Build PyPI wheel (smoke)
+        shell: bash
         run: |
           python rust/browser-sidecar/packaging/build_wheel.py \
             --binary "rust/browser-sidecar/${{ matrix.binary }}" \
