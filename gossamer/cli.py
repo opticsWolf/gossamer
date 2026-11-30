@@ -152,6 +152,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Follow-up link chunks to return after the page")
     p.add_argument("--structured", action="store_true",
                    help="Return structured payload (metadata/tables/links)")
+    p.add_argument("--store-dir", default=None,
+                   help="Write the full page markdown + images under this "
+                        "directory and return a store manifest")
     _common(p)
 
     p = sub.add_parser("batch", help="Fetch several pages at once")
@@ -382,7 +385,7 @@ def main(argv=None) -> int:
         "inspect": lambda: toolbox.inspect_html_page(
             args.url, use_smart=args.use_smart, query=args.query,
             offset=args.offset, max_chunks=args.max_chunks,
-            structured=args.structured),
+            structured=args.structured, store_dir=args.store_dir),
         "batch": lambda: toolbox.batch_inspect_pages(
             args.urls, use_smart=args.use_smart),
         "download": lambda: toolbox.download_file(

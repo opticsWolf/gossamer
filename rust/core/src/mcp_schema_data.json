@@ -67,7 +67,7 @@
   },
   {
     "name": "inspect_html_page",
-    "description": "Fetch and extract markdown content from a web page. Set use_smart='browser' for JS-rendered pages (SPA, anti-bot); 'auto' (default) follows fetch_mode; 'static' is static-only. If the page exceeds the output budget, pass the research query to keep only the most relevant sections, or offset / max_chunks to page through it in chunks. Returns markdown, follow-up links, and provenance.\n\nArgs:\n    url: The URL to inspect\n    use_smart: Render strategy: 'auto' (default), 'browser' (headless browser first, static on failure), or 'static'.\n    query: The research query. When the page exceeds the output budget, only the most relevant sections are returned.\n    offset: Character offset into the page markdown to start from; pass the previous call's next_offset to resume.\n    max_chunks: Number of consecutive budget-sized chunks to return (each chunk respects the output budget; the total may exceed it).\n    structured: true returns a structured payload (metadata, tables, links) instead of raw markdown.",
+    "description": "Fetch and extract markdown content from a web page. Set use_smart='browser' for JS-rendered pages (SPA, anti-bot); 'auto' (default) follows fetch_mode; 'static' is static-only. If the page exceeds the output budget, pass the research query to keep only the most relevant sections, or offset / max_chunks to page through it in chunks. Returns markdown, follow-up links, and provenance.\n\nArgs:\n    url: The URL to inspect\n    use_smart: Render strategy: 'auto' (default), 'browser' (headless browser first, static on failure), or 'static'.\n    query: The research query. When the page exceeds the output budget, only the most relevant sections are returned.\n    offset: Character offset into the page markdown to start from; pass the previous call's next_offset to resume.\n    max_chunks: Number of consecutive budget-sized chunks to return (each chunk respects the output budget; the total may exceed it).\n    structured: true returns a structured payload (metadata, tables, links) instead of raw markdown.\n    store_dir: When set, persist the full page markdown and its images under this directory and return a store manifest. Ignored when structured=true.",
     "inputSchema": {
       "properties": {
         "url": {
@@ -109,6 +109,12 @@
           "description": "true returns a structured payload (metadata, tables, links) instead of raw markdown.",
           "title": "Structured",
           "type": "boolean"
+        },
+        "store_dir": {
+          "default": null,
+          "description": "When set, persist the full page markdown and its images under this directory and return a store manifest. Ignored when structured=true.",
+          "title": "Store Dir",
+          "type": "string"
         }
       },
       "required": [

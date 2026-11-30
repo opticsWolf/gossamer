@@ -893,6 +893,24 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
   routing, resource-store decisions, and OA envelopes are now Rust-owned; Python
   remains only as the replay oracle and thin compatibility adapters.
 
+### Resource store execution (done 2026-11-30)
+
+- `gossamer::resourcestore::ResourceStore` now owns the Rust store executor:
+  Markdown ref rewrite, URL/digest deduplication, safe atomic writes, PDF
+  embedded rasters, and lazy `<stem>.files/` creation. The existing pure
+  helpers remain the shared decision layer; Python remains the oracle.
+- `gossamer::fetch::fetch_public_binary` is the safe binary transport: shared
+  configured client, manual redirects, per-hop SSRF validation, HTTP(S) only,
+  and per-body cap. `downloader::download_bytes` is not used for resources.
+- `extract --store` now writes real resource manifests and PDF
+  `page{i}_{j}.png` figures; non-PDF `include_images` returns the Python
+  error. `inspect --store-dir` and MCP `inspect_html_page(store_dir=...)` store
+  full HTML pages. Store names derive from the final URL and Content-Type.
+- ADR-027 records the contract. Tests cover PDF figures, Markdown refs,
+  non-PDF errors, HTML stores, no-ref no-folder, path traversal, and the PDF
+  fixture; app replay remains 76/77 locally (one pre-existing PDF page-range
+  oracle mismatch on Windows).
+
 ## Current state
 
 - `dev_rustify` after U10: pure Rust front door and installed launchers, replay 77/77,
@@ -903,7 +921,8 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
   search provider aliases/errors, CLI help/error text, MCP schema/tool-body envelopes,
   crawl/scoring/excerpt kernels, provider policy/rate-state kernels, research planning and
   merge kernels, download candidate/error/finish validation, OA candidate mapping, citation
-  dispatch/enrichment/DOI scanning, and resource-store image/figure planning.
+  dispatch/enrichment/DOI scanning, and resource-store execution (Markdown images, PDF
+  figures, and HTML stores).
 - Rust now owns substantial live CLI bodies: `check`, `discover`, `cite`, `locate-pdf`,
   download validation, extract validation, research validation, crawl validation, DuckDuckGo
   search, and static `inspect`/`batch`.

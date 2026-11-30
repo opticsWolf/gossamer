@@ -4,6 +4,24 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
+## [Unreleased] — Rust resource-store parity
+
+- **Rust `extract --store` now persists images.** Stored Markdown image refs are
+  downloaded through a per-hop SSRF-checked binary fetcher, written into
+  `<stem>.files/`, and rewritten to local paths. PDF `--include-images` extracts
+  embedded rasters as `page{i}_{j}.png` with the documented `## Figures`
+  section. A non-PDF `include_images` request returns the Python-compatible
+  error instead of an empty manifest. The manifest reports only files actually
+  written; resource failures remain best-effort.
+- **Rust `inspect --store-dir` (and MCP `inspect_html_page(store_dir=...)`)
+  persists full HTML pages** to `<stem>.md` / `<stem>.files/`. Store names use
+  the final URL path and content type, preserving arXiv-style version
+  fragments. Limits are 8 MiB per image, 200 images, and 64 MiB total, with a
+  30 s timeout; redirects are validated individually.
+- Added the `ResourceStore` executor, `fetch_public_binary`, CLI/MCP schema and
+  help updates, PDF fixture, integration tests, and ADR-027. Python remains the
+  behavioral oracle.
+
 ## [0.13.1] — dependency audit hardening (2026-11-30)
 
 - **Dependency audit is now blocking.** CI audits both `rust/python-bindings/Cargo.lock`

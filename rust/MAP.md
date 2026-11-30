@@ -241,3 +241,20 @@ remaining risks before continuing.
   path-only dependencies. `dev-tools` gates `benchmarks`, `audit-cargo`, and
   `verify-bundled-assets`; `skills` stays user-facing.
 - Replay remains 77/77; full Python suite remains 11488 passed / 36 skipped.
+
+## Checkpoint 14 — resource-store execution (2026-11-30)
+
+- `gossamer::resourcestore::ResourceStore` now executes stored-resource
+  persistence instead of returning an empty manifest. It reuses the existing
+  pure decisions, adds safe atomic writes, URL/digest dedupe, Markdown
+  rewriting, and PDF/HTML figure handling (ADR-027).
+- `gossamer::fetch::fetch_public_binary` is the binary transport: shared
+  configured client, manual redirects, per-hop SSRF validation, HTTP(S) only,
+  and body caps. `downloader::download_bytes` remains for document downloads.
+- `extract --store` writes `<stem>.files/` and PDF `page{i}_{j}.png` figures;
+  `inspect --store-dir` (and MCP `inspect_html_page(store_dir=...)`) persists
+  full HTML pages. Store names use the final URL path and Content-Type.
+- New coverage: `rust/core/tests/resource_store_image.rs` (7 end-to-end
+  cases), resourcestore unit tests, PDF fixture, and Python registry/CLI
+  updates. Local app replay is 76/77 because of the pre-existing Windows
+  `pdf_oxide` page-range mismatch; all resource-store cases pass.

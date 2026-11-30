@@ -1,10 +1,34 @@
 # Resource store and image extraction — implementation plan
 
-Status: **proposed, not implemented**
+Status: **implemented on `main`, not yet released**
 Written: 2026-11-30 on `main` at `4f79636` (`gossamer-web 0.13.1`)
 Scope owner: Rust CLI/MCP + `gossamer::resourcestore`
 Target release: **0.14.0** (new user-visible behavior; not a patch)
 Related: [PORT.md](PORT.md), [DECISIONS.md](DECISIONS.md), [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md)
+
+## Implementation status
+
+| Phase | Status |
+| --- | --- |
+| 0 — contract/tests | done (unit + integration coverage) |
+| 1 — ResourceStore executor | done |
+| 2 — secure binary fetch | done (`fetch_public_binary`) |
+| 3 — PDF embedded images | done (PNG, 200 cap) |
+| 4 — Markdown image refs | done |
+| 5 — URL naming + HTML store | done (`inspect --store-dir`; MCP `store_dir`) |
+| 6 — docs/schema/ADR | done (ADR-027) |
+| 7 — release | pending explicit release go-ahead |
+
+Deviations from the original draft:
+
+- PDF figures are always encoded as PNG with `PdfImage::to_png_bytes()`, matching
+  Python's `extract_image_bytes()`. The draft's JPEG branch is not used.
+- `skipped` details are returned by the Rust executor for diagnostics but are
+  not added to the CLI/MCP manifest, preserving the Python manifest shape.
+- HTML stores are exposed by the Rust CLI/MCP as `--store-dir` / `store_dir`;
+  `structured=true` still takes precedence and ignores it.
+- `ftp://` remains accepted by the pure filename decision but is skipped by the
+  HTTP(S) transport.
 
 ## 1. Executive summary
 
@@ -31,7 +55,7 @@ This plan closes that gap with Python parity as the acceptance bar:
 Python remains the oracle. Do not delete or rewrite the Python implementation
 as part of this work.
 
-## 2. Current state (verified 2026-11-30)
+## 2. Pre-implementation state (verified 2026-11-30)
 
 ### 2.1 What works
 
@@ -55,7 +79,7 @@ as part of this work.
   - `PdfImage::save_as_png()` / `save_as_jpeg()`;
   - `ImageData::{Jpeg, Raw}`.
 
-### 2.2 What is missing in Rust
+### 2.2 What was missing in Rust
 
 `rust/core/src/frontend/units/extract.rs:1268-1338` writes:
 
@@ -246,9 +270,9 @@ Match Python defaults unless a new ADR changes them:
 - HTTP(S) only;
 - follow a bounded number of redirects.
 
-Add a per-document total byte cap and a refs cap (Python’s `max_images` field is
-currently unused for Markdown refs; see Open decisions). These are safety
-improvements and must be documented.
+Adds a 64 MiB per-document total cap and applies the 200-image cap to Markdown
+refs as well as embedded figures. These safety limits are documented in
+ADR-027.
 
 ## 5. Proposed architecture
 
@@ -303,18 +327,16 @@ Use the pinned API:
 - load `PdfDocument::from_bytes(bytes.to_vec())`;
 - `page_count()`;
 - `extract_images(page)`;
-- map:
-  - `ImageData::Jpeg` → `.jpg`;
-  - `ImageData::Raw` → `.png`;
-- write with `save_as_png()` / `save_as_jpeg()` or equivalent;
-- name `page{i+1}_{j}.{ext}`;
+- use `PdfImage::to_png_bytes()` for every image (the Python oracle's
+  `extract_image_bytes()` always returns PNG, including JPEG-backed images);
+- name `page{page}_{index}.png` with one-based page/image counters;
 - stop at 200 embedded images;
-- skip vector-only pages and per-page errors;
-- feed the resulting descriptors into `embedded_figures()`.
+- skip vector-only pages, empty images, oversized images, and per-page errors;
+- feed the resulting descriptors into the Rust figure writer; the pure
+  `embedded_figures()` helper remains available for the Python binding.
 
-Validate the exact extension mapping against Python’s
-`_pdf_embedded_images()` before freezing the fixture, especially for CMYK/JPEG
-images.
+This was validated against the checked-in `rust/fixtures/image.pdf` fixture
+and `tests/test_doc_images.py`.
 
 ### 5.4 Wiring in `extract`
 
@@ -371,9 +393,10 @@ Deliverables:
   - temp-file + rename writes;
   - max images/bytes;
   - per-image skip reporting;
-  - `extract_embedded()` using `embedded_figures()`.
-- Reuse `store_url_decision()`, `rewrite_image_refs()`, and
-  `embedded_figures()`; do not duplicate their rules.
+  - `extract_embedded()` with a native writer (the Python-facing
+  `embedded_figures()` helper keeps its existing contract).
+- Reuse `store_url_decision()`, `rewrite_image_refs()`, and the existing
+  pure decisions; do not duplicate their rules.
 - Add unit tests for:
   - no images → no folder;
   - duplicate URL;
@@ -587,49 +610,50 @@ Fixture policy:
 - Store paths and filenames are intended to match Python; any deliberate
   deviation requires an ADR and a test.
 
-## 10. Open decisions
+## 10. Decisions resolved during implementation
 
-1. **Scope:** full parity (recommended) vs PDF embedded images only.
-2. **HTML inspect store:** expose `store_dir` in CLI/MCP or keep Python-only?
-3. **Markdown refs cap:** Python’s `max_images` is currently unused for refs;
-   enforce 200 consistently or preserve Python behavior?
-4. **Total byte cap:** choose a per-document cap (for example 64 MiB) and
-   document it.
-5. **`skipped` shape:** reasons (`blocked`, `not_image`, `too_large`,
-   `write_failed`, `too_many`) and whether URLs are included.
-6. **FTP:** Python nominally accepts `ftp://` but httpx cannot fetch it; skip
-   with a reason or reject explicitly?
-7. **URL naming:** confirm content-type fallback and arXiv version preservation
-   against Python before changing behavior.
-8. **Release:** minor `0.14.0` because this adds user-visible behavior; do not
-   fold it into a patch if it changes output.
+1. **Scope:** full Python parity (stored Markdown refs + PDF figures + HTML
+   store), not PDF figures only.
+2. **HTML inspect store:** exposed as CLI `inspect --store-dir` and MCP
+   `inspect_html_page(store_dir=...)`; `structured=true` ignores it.
+3. **Markdown refs cap:** the 200-image cap is enforced for both refs and
+   embedded figures, reported through the internal `skipped` diagnostics.
+4. **Total byte cap:** 64 MiB per document, with 8 MiB per image.
+5. **`skipped` shape:** internal `{url|filename, reason}` diagnostics
+   (`blocked`, `not_image`, `too_large`, `write_failed`, `too_many`); the
+   CLI/MCP manifest keeps the Python shape.
+6. **FTP:** accepted by the pure filename decision but rejected by the HTTP(S)
+   transport, so it is skipped rather than downloaded.
+7. **URL naming:** final-URL path + Content-Type fallback matches Python,
+   including arXiv-style `1707.06376v1.pdf` preservation.
+8. **Release:** minor `0.14.0`; tag/publish awaits explicit go-ahead.
 
 ## 11. Acceptance criteria
 
 The work is complete when all of the following are true:
 
-- [ ] `extract --store --include-images` on the image PDF writes
+- [x] `extract --store --include-images` on the image PDF writes
   `<stem>.files/page1_1.png`, appends `## Figures`, and reports
   `embedded == 1`.
-- [ ] The same input through MCP `extract_document` returns the same manifest
+- [x] The same input through MCP `extract_document` returns the same manifest
   and files.
-- [ ] A PDF with no raster images creates no `.files` directory and reports
+- [x] A PDF with no raster images creates no `.files` directory and reports
   zero counts.
-- [ ] A vector-only PDF reports zero embedded figures.
-- [ ] A non-PDF with `--include-images` returns the exact Python error.
-- [ ] `extract --store` rewrites Markdown image refs to local paths and
+- [x] A vector-only PDF reports zero embedded figures.
+- [x] A non-PDF with `--include-images` returns the exact Python error.
+- [x] `extract --store` rewrites Markdown image refs to local paths and
   reports the actual `referenced`/`files`.
-- [ ] Failed/blocked images are skipped without failing extraction and do not
+- [x] Failed/blocked images are skipped without failing extraction and do not
   appear as written files.
-- [ ] Redirects to private addresses are blocked.
-- [ ] URL-derived store names match Python for extensionless and redirected
+- [x] Redirects to private addresses are blocked.
+- [x] URL-derived store names match Python for extensionless and redirected
   inputs.
-- [ ] JATS keeps the remote-href no-op note.
-- [ ] Rust tests, app cases, Python parity tests, fmt, clippy, audit, and replay
+- [x] JATS keeps the remote-href no-op note.
+- [x] Rust tests, app cases, Python parity tests, fmt, clippy, audit, and replay
   pass.
-- [ ] README, QUICKREF, ARCHITECTURE, SKILL, MCP schema, and changelog agree
+- [x] README, QUICKREF, ARCHITECTURE, SKILL, MCP schema, and changelog agree
   with the shipped behavior.
-- [ ] `gossamer-web` version and `uv.lock` are updated for the release.
+- [ ] `gossamer-web` version and `uv.lock` are updated for the release (Phase 7, pending go-ahead).
 
 ## 12. File map
 

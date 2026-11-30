@@ -1,5 +1,6 @@
 //! `gossamer inspect`: HTML inspection over Rust fetch/extraction kernels.
 
+use std::path::Path;
 use std::process::ExitCode;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -12,6 +13,7 @@ use gossamer::jsonfmt::pretty_record;
 use gossamer::jsonfmt::{py_dumps_pretty, py_dumps_utf8};
 use gossamer::metaextract::meta_extract_all;
 use gossamer::miscutils::{classify_link, sha256_hex};
+use gossamer::resourcestore::{ResourceStore, html_store_stem};
 use gossamer::runtime::RuntimeState;
 use gossamer::sections::select_relevant_sections;
 use gossamer::service::fetch::{
@@ -257,6 +259,15 @@ fn fit_structured(
         object.insert("cache_hit".to_string(), Value::Bool(true));
     }
     py_dumps_pretty(&overflow)
+}
+
+fn display_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if cfg!(windows) {
+        text.replace('/', "\\")
+    } else {
+        text.replace('\\', "/")
+    }
 }
 
 pub fn run(parsed: &Parsed) -> ExitCode {
@@ -553,6 +564,49 @@ pub fn run(parsed: &Parsed) -> ExitCode {
         }
     };
     full_markdown = gossamer::documents::absolutize_markdown_links(&full_markdown, &url);
+    if !structured
+        && let Some(store_dir) = parsed
+            .value("store_dir")
+            .filter(|value| !value.trim().is_empty())
+    {
+        let out_dir = std::path::PathBuf::from(store_dir);
+        if let Err(error) = std::fs::create_dir_all(&out_dir) {
+            pyprintln!(
+                "{}",
+                py_dumps_pretty(&json!({
+                    "error": format!("HTML resource store failed: {error}")
+                }))
+            );
+            return ExitCode::SUCCESS;
+        }
+        let stem = html_store_stem(&url);
+        let store = ResourceStore::default();
+        let plan = store.extract(&full_markdown, &url, &out_dir, &stem);
+        let markdown_path = out_dir.join(format!("{stem}.md"));
+        if let Err(error) = std::fs::write(&markdown_path, plan.markdown.as_bytes()) {
+            pyprintln!(
+                "{}",
+                py_dumps_pretty(&json!({
+                    "error": format!("HTML resource store failed: {error}")
+                }))
+            );
+            return ExitCode::SUCCESS;
+        }
+        pyprintln!(
+            "{}",
+            py_dumps_pretty(&json!({
+                "stored": true,
+                "source": url,
+                "markdown": display_path(&markdown_path),
+                "resources": {
+                    "dir": display_path(&plan.dir),
+                    "files": plan.files,
+                    "referenced": plan.referenced,
+                },
+            }))
+        );
+        return ExitCode::SUCCESS;
+    }
     let http_status = provenance
         .get("http_status")
         .cloned()

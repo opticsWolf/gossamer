@@ -122,7 +122,7 @@ delegating to collaborator objects, all returning JSON strings.
 | Models | `models.py` | result models, provenance dicts, fetch stats, batch records |
 | Tokens | `token_budget.py` | thin accounting over the in-core encodings |
 | Cache | `cache.py` | two-tier memory-LRU + disk-TTL (§7) |
-| Assets | `resource_store.py` | downloaded + embedded file assets for stored content |
+| Assets | `resource_store.py` + `rust/core/src/resourcestore.rs` | downloaded + embedded file assets for stored content; Rust CLI/MCP owns the executor and PDF/HTML store paths (ADR-027) |
 | Guard | `guard.py` | optional JailGuard ONNX detector (§9) |
 | Citations | `citations.py` | BibTeX/CSL-JSON/APA/MLA reconstruction over ported kernels, including local-PDF DOI detection (`from_pdf`) with structured errors for DOI-less files |
 | Budgets | `budget.py` | output-budget enforcement with link-budget reservation |
@@ -366,7 +366,11 @@ render tables inline as markdown — no flag needed there.
   `stored_documents/`), with `stored.resources` reporting downloaded
   refs; `store=True, include_images=True` (PDF only) additionally
   saves raster figures as `<stem>.files/page{i}_{j}.png` (capped at
-  200, vector-only figures skipped) with a `## Figures` section.
+  200, vector-only figures skipped) with a `## Figures` section. The Rust
+  CLI/MCP uses the same `ResourceStore` contract; `inspect URL --store-dir D`
+  persists the full page Markdown and its images, and `extract --store`
+  rewrites Markdown image refs via the per-hop SSRF-checked binary fetcher
+  (ADR-027).
 - Document text runs link detection (bare `www.` promoted, Latin/CJK
   trailing punctuation stripped, deduped, capped at 50) into `links`,
   so reports yield follow-up targets despite no hyperlink annotations.

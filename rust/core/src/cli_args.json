@@ -489,7 +489,7 @@
    },
    "inspect": {
     "prog": "gossamer inspect",
-    "usage": "usage: gossamer inspect [-h] [--query QUERY]\n                        [--use-smart {auto,browser,static}] [--offset OFFSET]\n                        [--max-chunks MAX_CHUNKS] [--structured]\n                        [--cache-dir CACHE_DIR] [--config CONFIG]\n                        [--keystore KEYSTORE] [--log-level LOG_LEVEL]\n                        [--fetch-mode {auto,browser,static}]\n                        url\n",
+    "usage": "usage: gossamer inspect [-h] [--query QUERY]\n                        [--use-smart {auto,browser,static}] [--offset OFFSET]\n                        [--max-chunks MAX_CHUNKS] [--structured]\n                        [--store-dir STORE_DIR] [--cache-dir CACHE_DIR]\n                        [--config CONFIG] [--keystore KEYSTORE]\n                        [--log-level LOG_LEVEL]\n                        [--fetch-mode {auto,browser,static}]\n                        url\n",
     "positionals": [
      {
       "dest": "url",
@@ -570,6 +570,17 @@
       "type": null,
       "required": false,
       "action": "store_true"
+     },
+     {
+      "option_strings": [
+       "--store-dir"
+      ],
+      "dest": "store_dir",
+      "nargs": null,
+      "choices": null,
+      "type": null,
+      "required": false,
+      "action": "store"
      },
      {
       "option_strings": [

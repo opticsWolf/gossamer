@@ -24,7 +24,7 @@ per-domain rate-limited, and token-budgeted.
   1:1, plus `categories` and `skills`): `search QUERY [--max-results N --max-tokens T
   --search-only --provider P --depth D --use-smart auto|browser|static]` · `research QUERY [--category C
   --provider P --providers P… --max-results N --filter F --select F --title T --author A]` · `inspect URL [--query Q --offset N
-  --max-chunks N --structured --use-smart auto|browser|static]` ·
+  --max-chunks N --structured --store-dir D --use-smart auto|browser|static]` ·
   `batch URL… [--use-smart auto|browser|static]` · `download URL -o PATH [--min-bytes N --max-bytes N --expect-format auto|pdf --overwrite --resume --try-mirrors URL…]` ·
   `locate-pdf DOI` · `extract FILE|URL [--pages A-B --structured --tables-as json|markdown|csv --store
   --store-dir D --include-images]` · `check URL… [--mode status|content]` ·
@@ -54,7 +54,7 @@ Required parameters have no default. `None`/empty means "not supplied";
 web_search(query, search_only=False, max_results=5, depth=5,
            max_tokens=0, provider="duckduckgo", use_smart="auto")
 inspect_html_page(url, use_smart="auto", query=None, offset=0,
-                  max_chunks=1, structured=False)
+                  max_chunks=1, structured=False, store_dir=None)
 batch_inspect_pages(urls, use_smart="auto")
 crawl(root_url, query=None, max_depth=3, max_pages=15, same_host=False,
       min_score=0.05, excerpts=False, search_prior=False, seed_urls=[],
@@ -194,6 +194,7 @@ wait or set that exact variable rather than looping retries.
 - Tables render as markdown tables by default — no flag needed.
 - Figures need `extract … --store --include-images` (PDF only): rasters land in `<stem>.files/` with a `## Figures` section; without the flag (or without `--store`) you get text-only and an empty manifest. Vector-only figures have no bytes to save.
 - Large PDFs: use `--pages 10-20` ranges (cannot combine with `--store`).
+- HTML pages: `inspect URL --store-dir D` writes the full page Markdown and its images to `<stem>.md` / `<stem>.files/`, with local refs in the saved body. `--structured` ignores the store flag.
 - Use `download URL -o file.pdf --expect-format pdf` to save a remote file without parsing it; use `extract URL --store` when you also want extracted text. Downloads obey robots/SSRF checks, enforce a byte cap, and never bypass bot walls. Add `--resume` to continue an existing partial file with Range/If-Range (servers that ignore Range restart; unsatisfiable ranges keep the partial file). `--try-mirrors` accepts only caller-supplied, known OA/repository URLs; each is checked independently and attempts are returned with provenance.
 
 ## Literature collection workflow

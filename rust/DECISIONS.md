@@ -485,3 +485,35 @@ Consequences:
   provider-failure warnings, all-providers-failed errors, and result ordering
   remain part of the compatibility contract. Live result sets are
   network-dependent and are not replay-pinned.
+
+## ADR-027: Rust owns stored-resource persistence
+
+- Date: 2026-11-30.
+- The Rust CLI/MCP now persist stored-document resources instead of returning
+  an empty manifest. `gossamer::resourcestore::ResourceStore` owns download,
+  deduplication, safe writes, Markdown rewriting, and embedded-figure
+  injection. The existing pure helpers remain the shared decision layer; the
+  Python `ResourceStore` remains the behavioral oracle and supported Python
+  API.
+- Binary downloads go through `gossamer::fetch::fetch_public_binary`. It uses
+  the process-wide configured client (proxy, User-Agent, headers, cookies),
+  follows redirects manually, validates every hop with the existing SSRF host
+  policy, accepts HTTP(S) only, and enforces an 8 MiB per-image cap and a
+  64 MiB per-document cap. `downloader::download_bytes` is not a
+  resource-store transport.
+- Embedded PDF images are encoded as PNG with `PdfImage::to_png_bytes()` and
+  named `page{page}_{index}.png`, matching the Python oracle's
+  `extract_image_bytes()` behavior. Vector-only figures and per-page/per-image
+  failures are skipped; the cap is 200 images.
+- `store=true` rewrites stored Markdown image references and creates
+  `<stem>.files/` lazily. The manifest reports only files that were actually
+  written. A non-PDF `include_images` request returns the Python-compatible
+  `ValueError` text when the effective store suffix is known.
+- URL-derived store names use the final URL path and Content-Type, preserving
+  arXiv-style version fragments. The HTML inspect path accepts `store_dir`
+  and returns a store manifest; `structured=true` still takes precedence and
+  ignores it.
+- `ftp://` remains accepted by the pure filename decision for Python
+  compatibility but is skipped by the Rust transport because it cannot fetch
+  FTP safely. Resource failures stay best-effort and do not fail the whole
+  extraction.

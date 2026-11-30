@@ -19,6 +19,7 @@ use gossamer::jats::{
 use gossamer::jsonfmt::{pretty_record, py_dumps_pretty, pydantic_json};
 use gossamer::mcp_dispatch::extract_validation;
 use gossamer::miscutils::sha256_bytes;
+use gossamer::resourcestore::{ResourceStore, document_store_name, pdf_embedded_images};
 use gossamer::runtime::RuntimeState;
 use gossamer::textlinks::scan_text_links;
 use gossamer::tokens::count_tokens;
@@ -1046,6 +1047,8 @@ pub fn run(parsed: &Parsed) -> ExitCode {
     }
     let mut cache_hit = false;
     let mut jats_full_content: Option<String> = None;
+    let mut store_final_url: Option<String> = None;
+    let mut store_content_type: Option<String> = None;
     let (display, bytes, mut content, http_status, final_url, content_type) = if let Some(hit) =
         jats_hit
     {
@@ -1076,7 +1079,11 @@ pub fn run(parsed: &Parsed) -> ExitCode {
         let bytes = if store {
             if is_url {
                 match download_bytes(&source, 20.0, max_document_bytes as usize) {
-                    Ok((bytes, _, _, _)) => bytes,
+                    Ok((bytes, _, final_url, content_type)) => {
+                        store_final_url = Some(final_url);
+                        store_content_type = content_type;
+                        bytes
+                    }
                     Err(error) => {
                         return extraction_error(&source, &document_download_error(&error));
                     }
@@ -1305,20 +1312,51 @@ pub fn run(parsed: &Parsed) -> ExitCode {
                 "resources": resources,
             })
         } else {
-            let raw_path = PathBuf::from(&source);
-            let stem = raw_path
-                .file_stem()
-                .map(|value| value.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "document".to_string());
-            let ext = raw_path
-                .extension()
-                .map(|value| format!(".{}", value.to_string_lossy()))
-                .unwrap_or_default();
+            let served_url = store_final_url.as_deref().or(final_url.as_str());
+            let served_type = store_content_type.as_deref().or(content_type.as_str());
+            let (stem, ext) = document_store_name(&source, is_url, served_url, served_type);
+            if include_images && !ext.eq_ignore_ascii_case(".pdf") {
+                let suffix = if ext.is_empty() { "no extension" } else { &ext };
+                let payload = json!({
+                    "error": format!(
+                        "include_images is only supported for PDF documents (got {suffix}) — store without the flag instead"
+                    )
+                });
+                pyprintln!("{}", py_dumps_pretty(&payload));
+                return ExitCode::SUCCESS;
+            }
             let original_path = directory.join(format!("{stem}{ext}"));
             let markdown_path = directory.join(format!("{stem}.md"));
             let resources_dir = directory.join(format!("{stem}.files"));
             if std::fs::write(&original_path, &bytes).is_err()
                 || std::fs::write(&markdown_path, full_content.as_bytes()).is_err()
+            {
+                return unsupported();
+            }
+            let store = ResourceStore::default();
+            let served = served_url.unwrap_or(&source);
+            let plan = store.extract(&full_content, served, &directory, &stem);
+            let mut markdown = plan.markdown;
+            let mut files = plan.files;
+            let referenced = plan.referenced;
+            let mut embedded = 0usize;
+            if include_images {
+                let images = pdf_embedded_images(
+                    &bytes,
+                    store.options().max_images,
+                    store.options().max_bytes,
+                );
+                if !images.is_empty() {
+                    let figures = store.extract_embedded(&markdown, &directory, &stem, &images);
+                    markdown = figures.markdown;
+                    files.extend(figures.files);
+                    embedded = figures.embedded;
+                }
+            }
+            files.sort();
+            files.dedup();
+            if (referenced > 0 || embedded > 0)
+                && std::fs::write(&markdown_path, markdown.as_bytes()).is_err()
             {
                 return unsupported();
             }
@@ -1331,9 +1369,9 @@ pub fn run(parsed: &Parsed) -> ExitCode {
                 "content_type": content_type,
                 "resources": {
                     "dir": platform_display(&resources_dir),
-                    "files": [],
-                    "referenced": 0,
-                    "embedded": 0,
+                    "files": files,
+                    "referenced": referenced,
+                    "embedded": embedded,
                 },
             })
         }

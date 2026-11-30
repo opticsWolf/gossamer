@@ -54,6 +54,113 @@ impl fmt::Display for FetchError {
 
 impl Error for FetchError {}
 
+/// One bounded binary response, including redirect provenance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FetchedBinary {
+    /// Response body bytes, capped by the caller's limit.
+    pub bytes: Vec<u8>,
+    /// Final HTTP status (always a 2xx for a successful result).
+    pub status: u16,
+    /// URL after all redirects were followed.
+    pub final_url: String,
+    /// Advertised content type, when the server sent one.
+    pub content_type: Option<String>,
+}
+
+/// Fetch a public binary resource with redirects validated at every hop.
+///
+/// This is the resource-store transport. Unlike the HTML fetch path it accepts
+/// image and other binary content types, but it keeps the same SSRF policy,
+/// process-wide proxy/header/cookie configuration, and bounded body read.
+///
+/// # Errors
+///
+/// Returns [`FetchError`] for invalid/non-http URLs, SSRF blocks, redirect
+/// failures, non-2xx responses, transport failures, or bodies over `max_bytes`.
+pub fn fetch_public_binary(
+    url: &str,
+    timeout_seconds: f64,
+    max_bytes: usize,
+) -> Result<FetchedBinary> {
+    let timeout = Duration::from_secs_f64(timeout_seconds.max(0.001));
+    shared_runtime().block_on(fetch_public_binary_inner(url, timeout, max_bytes))
+}
+
+async fn fetch_public_binary_inner(
+    url: &str,
+    timeout: Duration,
+    max_bytes: usize,
+) -> Result<FetchedBinary> {
+    let mut current =
+        Url::parse(url).map_err(|error| FetchError::new(format!("URL parse error: {error}")))?;
+    if !matches!(current.scheme(), "http" | "https") {
+        return Err(FetchError::new(format!(
+            "Unsupported URL scheme: {}",
+            current.scheme()
+        )));
+    }
+    for _hop in 0..=MAX_REDIRECTS {
+        validate_public_host(&current).await?;
+        let response = shared_client()
+            .get(current.as_str())
+            .header("Accept", "image/*,*/*;q=0.8")
+            .timeout(timeout)
+            .send()
+            .await
+            .map_err(|error| FetchError::new(format!("Request failed: {error}")))?;
+        let status = response.status();
+        if status.is_redirection() {
+            let location = response
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|value| value.to_str().ok())
+                .ok_or_else(|| FetchError::new("Redirect without Location header"))?;
+            current = current
+                .join(location)
+                .map_err(|error| FetchError::new(format!("Invalid redirect target: {error}")))?;
+            continue;
+        }
+        if !status.is_success() {
+            return Err(FetchError::new(format!("HTTP error: {status}")));
+        }
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_string);
+        if let Some(declared) = response.content_length()
+            && declared as usize > max_bytes
+        {
+            return Err(FetchError::new(format!(
+                "Response too large: declared {declared} bytes (cap {max_bytes})"
+            )));
+        }
+        let mut response = response;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|error| FetchError::new(format!("Body read failed: {error}")))?
+        {
+            if bytes.len() + chunk.len() > max_bytes {
+                return Err(FetchError::new(format!(
+                    "Response exceeds size cap ({max_bytes} bytes)"
+                )));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        return Ok(FetchedBinary {
+            bytes,
+            status: status.as_u16(),
+            final_url: current.to_string(),
+            content_type,
+        });
+    }
+    Err(FetchError::new(format!(
+        "Too many redirects (max {MAX_REDIRECTS})"
+    )))
+}
+
 type Result<T> = std::result::Result<T, FetchError>;
 
 fn shared_runtime() -> &'static tokio::runtime::Runtime {

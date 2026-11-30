@@ -244,6 +244,12 @@ TOOL_REGISTRY = (
                 False,
                 "true returns a structured payload (metadata, tables, links) instead of raw markdown.",
             ),
+            ToolParam(
+                "store_dir",
+                str,
+                None,
+                "When set, persist the full page markdown and its images under this directory and return a store manifest. Ignored when structured=true.",
+            ),
         ),
     ),
     ToolSpec(

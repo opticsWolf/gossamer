@@ -4,7 +4,7 @@ Status: planning document, written 2026-11-25 on `dev_rustify` after `7d6ac4f`.
 Source of truth for decisions: `rust/PORT.md`. This document is an execution plan,
 not a replacement for `rust/PORT.md`; after each completed unit, update both.
 
-Follow-up plan for image/resource persistence: [RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md).
+Follow-up plan for image/resource persistence: [RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md) — implemented (ADR-027).
 
 ## 1. Executive summary
 

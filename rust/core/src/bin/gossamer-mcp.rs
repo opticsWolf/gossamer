@@ -223,6 +223,7 @@ fn dispatch_tool(name: &str, arguments: &Value) -> (String, bool) {
             option(&merged, "offset", "--offset", &mut args);
             option(&merged, "max_chunks", "--max-chunks", &mut args);
             flag(&merged, "structured", "--structured", &mut args);
+            option(&merged, "store_dir", "--store-dir", &mut args);
             cli_output(&args)
         }
         "batch_inspect_pages" => {

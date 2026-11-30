@@ -22,3 +22,4 @@
 rust/core/src/mcp_instructions.txt text eol=lf
 rust/core/src/frontend/units/SKILL.md text eol=lf
 gossamer/skills/gossamer/SKILL.md text eol=lf
+rust/core/src/mcp_skill.md text eol=lf

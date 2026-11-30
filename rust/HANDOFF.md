@@ -284,9 +284,13 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 Release acceptance for 0.13.1 is complete: the sidecar 0.2.3 wheel, the
 parent wheel extra, and both crates.io crates are published. Advisory triage
-and the live sidecar security suite are also complete. The remaining
-functional gap is Rust image/resource persistence; see
-[RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md). The explicitly deferred
-items in `REMAINING_PORT_PLAN.md` also remain. There is no scheduled
-parity unit. `rust/cutover.sh` remains the source-checkout path; the release
+and the live sidecar security suite are also complete. Rust image/resource
+persistence is now implemented (ADR-027): `extract --store` writes Markdown
+images and PDF figures, and `inspect --store-dir` persists HTML pages. The
+implementation plan and verification record are in
+[RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md). Verification: 7/7
+resource-store integration tests, 11498 Python tests passed / 44 skipped, and
+app replay 76/77 locally (the one failure is the pre-existing Windows
+`pdf_oxide` page-range mismatch). The explicitly deferred
+items in `REMAINING_PORT_PLAN.md` remain; there is no scheduled parity unit. `rust/cutover.sh` remains the source-checkout path; the release
 workflow performs the equivalent clean-install acceptance gate.

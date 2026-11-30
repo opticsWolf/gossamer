@@ -10,7 +10,7 @@ Planning history: local `planning/` (unsynced).
 |---|---|---|
 | `web_search` | `gossamer search QUERY` | `--search-only` (no fetch), `--max-results 5`, `--max-tokens`, `--depth 5`, `--provider`, `--use-smart auto\|browser\|static` (fetch phase) |
 | `research_by_category` | `gossamer research QUERY` | `--category`, `--provider`, `--providers` (explicit scholarly merge), `--max-results 5`; OpenAlex-only `--filter` / `--select` / `--title` / `--author`; empty query prints taxonomy |
-| `inspect_html_page` | `gossamer inspect URL` | `--query` (focus slice), `--use-smart auto\|browser\|static`, `--offset 0`, `--max-chunks 1`, `--structured` |
+| `inspect_html_page` | `gossamer inspect URL` | `--query` (focus slice), `--use-smart auto\|browser\|static`, `--offset 0`, `--max-chunks 1`, `--structured`, `--store-dir D` (full page + images to `<stem>.md` / `<stem>.files/`; ignored with `--structured`) |
 | `batch_inspect_pages` | `gossamer batch URL…` | same shape per URL, caller order preserved; `--use-smart auto\|browser\|static` (browser = sequential) |
 | `download_file` | `gossamer download URL -o PATH` (`--output PATH`) | `--min-bytes 1`, `--max-bytes 0` (configured cap), `--expect-format auto\|pdf`, `--overwrite`, `--resume`, `--try-mirrors URL…` (caller-supplied, sequential, policy-checked); fresh downloads stream to an atomic file, resume appends with Range/If-Range; does not extract |
 | `locate_pdf` | `gossamer locate-pdf DOI` | Returns OpenAlex OA candidates (plus Unpaywall v2 when `GOSSAMER_UNPAYWALL_EMAIL` is set) with source/license/version provenance; does not download |
@@ -89,7 +89,7 @@ GOSSAMER_LIVE=1 pytest tests/test_live_smoke.py        # opt-in drift check
 ## Gotchas
 
 - Long crawls outlast harness timeouts: `max_pages ≤ 15` or raise the budget.
-- `store=True` writes `<stem><ext>` + `<stem>.md` under `stored_documents/` (default).
+- `store=True` writes `<stem><ext>` + `<stem>.md` under `stored_documents/` (default) and rewrites Markdown image refs into `<stem>.files/`; `inspect URL --store-dir D` does the same for HTML pages.
 - Tables render by default; figures need `--store --include-images`; vector-only figures have no bytes.
 - Guard is off by default (`GuardConfig(enabled=True)` + `gossamer-web[guard]` extra to arm).
 - `use_smart="browser"` / `--fetch-mode browser` needs the `gossamer-web[browser]` extra (Linux x86_64, Windows x86_64, macOS arm64) or the standalone `gossamer-browser` sidecar 0.2.3+; without one browser requests fall back to static (global `browser` mode errors clearly). Browser batches are sequential, so keep them small. An explicit `browser`/`static` request bypasses a cache entry from the other engine; `auto` accepts any.
