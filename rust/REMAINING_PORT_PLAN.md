@@ -4,6 +4,8 @@ Status: planning document, written 2026-11-25 on `dev_rustify` after `7d6ac4f`.
 Source of truth for decisions: `rust/PORT.md`. This document is an execution plan,
 not a replacement for `rust/PORT.md`; after each completed unit, update both.
 
+Follow-up plan for image/resource persistence: [RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md).
+
 ## 1. Executive summary
 
 The pure Rust front door is lifted and the recorded app replay is **57/57**, but

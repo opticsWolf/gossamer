@@ -284,7 +284,9 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 Release acceptance for 0.13.1 is complete: the sidecar 0.2.3 wheel, the
 parent wheel extra, and both crates.io crates are published. Advisory triage
-and the live sidecar security suite are also complete; only the explicitly
-deferred items in `REMAINING_PORT_PLAN.md` remain. There is no scheduled
+and the live sidecar security suite are also complete. The remaining
+functional gap is Rust image/resource persistence; see
+[RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md). The explicitly deferred
+items in `REMAINING_PORT_PLAN.md` also remain. There is no scheduled
 parity unit. `rust/cutover.sh` remains the source-checkout path; the release
 workflow performs the equivalent clean-install acceptance gate.
