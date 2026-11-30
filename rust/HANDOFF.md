@@ -285,10 +285,10 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 ## Skill to load next
 
-Release acceptance for the 0.14.0 tag release is complete: the sidecar 0.2.3
-wheel, the parent PyPI wheel/sdist, and the GitHub release assets are
-published. The separate crates.io source publish remains a post-tag action.
-Advisory triage and the live sidecar security suite are also complete.
+Release acceptance for 0.14.0 is complete: the sidecar 0.2.3 wheel, the parent
+PyPI wheel/sdist, the GitHub release assets, and crates.io `gossamer-web
+0.14.0` are published. Advisory triage and the live sidecar security suite
+are also complete.
 Rust image/resource
 persistence shipped in this release (ADR-027): `extract --store` writes
 Markdown images and PDF figures, and `inspect --store-dir` persists HTML
