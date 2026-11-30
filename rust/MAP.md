@@ -220,7 +220,7 @@ the claims. Check them against each other at every checkpoint.
 
 - Minimum supported Rust version and packaging targets beyond Windows 11 / Linux x86_64.
 - Exact crate choices for each `unknown` runtime dependency (research-derived; round 2).
-- U11 wrapper retirement is not scheduled: `v0.13.0` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
+- U11 wrapper retirement is not scheduled: `v0.13.1` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
 - Whether `benchmarks.py` becomes a Rust subcommand or stays a standalone binary.
 
 ## Checkpoints

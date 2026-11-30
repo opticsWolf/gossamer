@@ -1,6 +1,6 @@
 # browser_oxide cold-render abort on example.com — investigation log
 
-**Status:** open upstream; not filed as of 2026-11-18. In gossamer 0.13.0
+**Status:** open upstream; not filed as of 2026-11-18. In gossamer 0.13.0+
 the browser engine runs only in the standalone `gossamer-browser` sidecar;
 the Python worker described below has been removed.
 **Affected:** `browser-oxide` 0.1.0 / 0.1.2 / 0.1.3 (Python wheel **and** the

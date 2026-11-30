@@ -1,11 +1,11 @@
-# gossamer — architecture (v0.13.0)
+# gossamer — architecture (v0.13.1)
 
 How the system fits together, why it is split the way it is, and where
 each behavior lives. Companion: [Quick reference](./QUICKREF.md) for
 commands, [README](../README.md) for the user manual,
 [Changelog](../CHANGELOG.md) for per-version history.
 
-> **v0.13.0:** the installed `gossamer` and `gossamer-mcp` commands are Rust
+> **v0.13.1:** the installed `gossamer` and `gossamer-mcp` commands are Rust
 > binaries. The Python modules below remain the supported PyO3 API and parity
 > oracle; they are not the implementation behind those commands. Browser
 > rendering (Python and Rust) is delegated to the optional

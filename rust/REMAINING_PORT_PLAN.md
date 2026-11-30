@@ -665,7 +665,7 @@ retained as a supported shipping surface.
 
 ### U11. PyO3 oracle/compatibility wrapper retirement
 
-**Status:** not scheduled. `v0.13.0` ships the PyO3 bindings as a supported
+**Status:** not scheduled. `v0.13.1` ships the PyO3 bindings as a supported
 API alongside the Rust CLI/MCP; retirement would require a future ADR and is
 not a functional port gap.
 

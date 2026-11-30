@@ -4,7 +4,7 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
-## [Unreleased]
+## [0.13.1] — dependency audit hardening (2026-11-30)
 
 - **Dependency audit is now blocking.** CI audits both `rust/python-bindings/Cargo.lock`
   and `rust/Cargo.lock` against OSV; new advisories fail unless they are in

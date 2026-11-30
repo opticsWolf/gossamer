@@ -128,8 +128,8 @@ git push origin browser-sidecar-v0.2.3
 ```
 
 The tag must equal `rust/browser-sidecar/Cargo.toml`. This release is also the
-minimum accepted by `gossamer-web` 0.13.0's Python extra and by the Rust
-parent handshake, so publish it before the 0.13.0 wheel. The workflow builds
+minimum accepted by `gossamer-web` 0.13.1's Python extra and by the Rust
+parent handshake, so publish it before the 0.13.1 wheel. The workflow builds
 Linux x86_64, Windows x86_64, and macOS arm64, then publishes the wheels to
 PyPI and attaches both wheels and raw binaries to the GitHub release. Raw
 assets use Rust target-triple names (`gossamer-browser-x86_64-unknown-linux-gnu`,

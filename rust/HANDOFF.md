@@ -244,6 +244,9 @@ steps that only the user can perform.
   every JSON response carries `sidecar_version` and
   `gossamer-browser --version` prints the bare version. Rust and Python
   parents require `>= 0.2.3` (ADR-025).
+- `gossamer-web` 0.13.1 (released 2026-11-30) carries the dependency-audit
+  hardening: `zip` 9.9.0 for `dev-tools`, `cookie` 0.18.3, and a blocking OSV
+  audit with an expiring allowlist.
 - `gossamer-web` 0.13.0 (released 2026-11-29) moves the Python `[browser]` extra from
   `browser-oxide` to the platform `gossamer-browser` wheel. The old
   `browser_worker.py` is deleted; `browser_isolation.py` is now a one-shot
@@ -279,7 +282,7 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 ## Skill to load next
 
-Release acceptance for 0.13.0 is complete: the sidecar 0.2.3 wheel, the
+Release acceptance for 0.13.1 is complete: the sidecar 0.2.3 wheel, the
 parent wheel extra, and both crates.io crates are published. Advisory triage
 and the live sidecar security suite are also complete; only the explicitly
 deferred items in `REMAINING_PORT_PLAN.md` remain. There is no scheduled
