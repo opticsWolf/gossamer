@@ -1,6 +1,6 @@
 [package]
 name = "gossamer-python"
-version = "0.13.1"
+version = "0.14.0"
 edition = "2021"
 description = "Thin PyO3 binding for the pure gossamer Rust core"
 authors = ["opticsWolf"]

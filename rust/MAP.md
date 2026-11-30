@@ -220,7 +220,7 @@ the claims. Check them against each other at every checkpoint.
 
 - Minimum supported Rust version and packaging targets beyond Windows 11 / Linux x86_64.
 - Exact crate choices for each `unknown` runtime dependency (research-derived; round 2).
-- U11 wrapper retirement is not scheduled: `v0.13.1` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
+- U11 wrapper retirement is not scheduled: `v0.14.0` ships the PyO3 API alongside the Rust CLI/MCP. Any future retirement would require a new ADR.
 - Whether `benchmarks.py` becomes a Rust subcommand or stays a standalone binary.
 
 ## Checkpoints
@@ -254,6 +254,7 @@ remaining risks before continuing.
 - `extract --store` writes `<stem>.files/` and PDF `page{i}_{j}.png` figures;
   `inspect --store-dir` (and MCP `inspect_html_page(store_dir=...)`) persists
   full HTML pages. Store names use the final URL path and Content-Type.
+- Shipped in `gossamer-web 0.14.0` (2026-11-30).
 - New coverage: `rust/core/tests/resource_store_image.rs` (7 end-to-end
   cases), resourcestore unit tests, PDF fixture, and Python registry/CLI
   updates. Local app replay is 76/77 because of the pre-existing Windows

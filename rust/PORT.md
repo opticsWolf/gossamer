@@ -929,9 +929,11 @@ Not in the ordered list: `crawl.py`, `downloader.py`, `discovery.py`, `liveness.
 - Optional browser transport/fallback backend remains outside the shipped app
   (explicitly default-off until SSRF/interception exists). PyO3 harness crates
   support the parity oracle; the PyO3 bindings themselves are a supported
-  shipping API and are not scheduled for removal in `v0.13.1`. See
+  shipping API and are not scheduled for removal in `v0.14.0`. See
   [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md) U11 for the future decision.
-- Verification: 74 replay cases; Python suite is the behavioral oracle at 11,486 passing tests.
+- Verification: 77 replay cases on CI (76/77 locally on Windows because of
+  the pre-existing `pdf_oxide` page-range mismatch); Python suite is the
+  behavioral oracle at 11,498 passing tests / 44 skipped.
 
 ## Open questions
 

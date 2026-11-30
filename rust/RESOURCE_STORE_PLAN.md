@@ -1,9 +1,9 @@
 # Resource store and image extraction — implementation plan
 
-Status: **implemented on `main`, not yet released**
+Status: **implemented and released as `gossamer-web 0.14.0`**
 Written: 2026-11-30 on `main` at `4f79636` (`gossamer-web 0.13.1`)
 Scope owner: Rust CLI/MCP + `gossamer::resourcestore`
-Target release: **0.14.0** (new user-visible behavior; not a patch)
+Release: **0.14.0** (2026-11-30; new user-visible behavior, not a patch)
 Related: [PORT.md](PORT.md), [DECISIONS.md](DECISIONS.md), [REMAINING_PORT_PLAN.md](REMAINING_PORT_PLAN.md)
 
 ## Implementation status
@@ -17,7 +17,7 @@ Related: [PORT.md](PORT.md), [DECISIONS.md](DECISIONS.md), [REMAINING_PORT_PLAN.
 | 4 — Markdown image refs | done |
 | 5 — URL naming + HTML store | done (`inspect --store-dir`; MCP `store_dir`) |
 | 6 — docs/schema/ADR | done (ADR-027) |
-| 7 — release | pending explicit release go-ahead |
+| 7 — release | done (0.14.0) |
 
 Deviations from the original draft:
 
@@ -626,7 +626,7 @@ Fixture policy:
    transport, so it is skipped rather than downloaded.
 7. **URL naming:** final-URL path + Content-Type fallback matches Python,
    including arXiv-style `1707.06376v1.pdf` preservation.
-8. **Release:** minor `0.14.0`; tag/publish awaits explicit go-ahead.
+8. **Release:** minor `0.14.0`, released 2026-11-30.
 
 ## 11. Acceptance criteria
 
@@ -653,7 +653,7 @@ The work is complete when all of the following are true:
   pass.
 - [x] README, QUICKREF, ARCHITECTURE, SKILL, MCP schema, and changelog agree
   with the shipped behavior.
-- [ ] `gossamer-web` version and `uv.lock` are updated for the release (Phase 7, pending go-ahead).
+- [x] `gossamer-web` version and `uv.lock` are updated for the release.
 
 ## 12. File map
 

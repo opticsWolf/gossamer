@@ -4,7 +4,7 @@ Reconstructed from git history on 2026-08-28 (prior to that, release notes
 lived in commit messages only). One line per version bump commit; tier/finding
 labels (C/S/M/P/T) reference `docs/CODE_REVIEW_2026-08-27.md`.
 
-## [Unreleased] — Rust resource-store parity
+## [0.14.0] — Rust resource-store parity (2026-11-30)
 
 - **Rust `extract --store` now persists images.** Stored Markdown image refs are
   downloaded through a per-hop SSRF-checked binary fetcher, written into

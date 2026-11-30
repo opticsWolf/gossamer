@@ -244,6 +244,9 @@ steps that only the user can perform.
   every JSON response carries `sidecar_version` and
   `gossamer-browser --version` prints the bare version. Rust and Python
   parents require `>= 0.2.3` (ADR-025).
+- `gossamer-web` 0.14.0 (released 2026-11-30) adds Rust stored-resource
+  persistence: `extract --store` rewrites Markdown image refs and saves PDF
+  figures, and `inspect --store-dir` stores full HTML pages (ADR-027).
 - `gossamer-web` 0.13.1 (released 2026-11-30) carries the dependency-audit
   hardening: `zip` 9.9.0 for `dev-tools`, `cookie` 0.18.3, and a blocking OSV
   audit with an expiring allowlist.
@@ -282,12 +285,12 @@ Migration (lift) is complete. Waves 0–2, ADR-013, orchestration units, CLI con
 
 ## Skill to load next
 
-Release acceptance for 0.13.1 is complete: the sidecar 0.2.3 wheel, the
+Release acceptance for 0.14.0 is complete: the sidecar 0.2.3 wheel, the
 parent wheel extra, and both crates.io crates are published. Advisory triage
 and the live sidecar security suite are also complete. Rust image/resource
-persistence is now implemented (ADR-027): `extract --store` writes Markdown
-images and PDF figures, and `inspect --store-dir` persists HTML pages. The
-implementation plan and verification record are in
+persistence shipped in this release (ADR-027): `extract --store` writes
+Markdown images and PDF figures, and `inspect --store-dir` persists HTML
+pages. The implementation plan and verification record are in
 [RESOURCE_STORE_PLAN.md](RESOURCE_STORE_PLAN.md). Verification: 7/7
 resource-store integration tests, 11498 Python tests passed / 44 skipped, and
 app replay 76/77 locally (the one failure is the pre-existing Windows
